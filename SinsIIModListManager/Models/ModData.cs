@@ -1,0 +1,62 @@
+﻿using System.Text.Json;
+
+namespace SinsIIModListManager.Models
+{
+    /// <summary>
+    /// Info on a mod.
+    /// </summary>
+    public class ModData
+    {
+        /// <summary>
+        /// Mod unique identifier.
+        /// </summary>
+        public int ModId { get; init; }
+
+        /// <summary>
+        /// Mod name.
+        /// </summary>
+        public string? ModName { get; init; }
+
+        /// <summary>
+        /// Mod path on disk.
+        /// </summary>
+        public string? ModPath { get; init; }
+
+        /// <summary>
+        /// Url of mod logo shown.
+        /// </summary>
+        public string? ModLogoUrl { get; init; }
+
+        /// <summary>
+        /// Initializes a new instance of <see cref="ModData"/>.
+        /// </summary>
+        /// <param name="modData">Instance of <see cref="JsonElement"/> that describes the mod.</param>
+        public ModData(JsonElement modData)
+        {
+            JsonElement profileElement = modData.GetProperty("Profile");
+            ModId = modData.GetProperty("ID").GetInt32();
+            ModName = profileElement.GetProperty("name").GetString();
+            ModPath = modData.GetProperty("PathOnDisk").GetString()?.Replace('/', '\\');
+            ModLogoUrl = profileElement.GetProperty("logo").GetProperty("thumb_640x360").GetString();
+        }
+
+        /// <summary>
+        /// Initializes a new isntance of <see cref="ModData"/>.
+        /// </summary>
+        /// <remarks>Used for json deserialization.</remarks>
+        public ModData()
+        {
+        }
+
+        public override bool Equals(object? obj)
+        {
+            return obj is ModData data &&
+                   ModId == data.ModId;
+        }
+
+        public override int GetHashCode()
+        {
+            return HashCode.Combine(ModId);
+        }
+    }
+}
