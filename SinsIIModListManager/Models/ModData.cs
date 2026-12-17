@@ -20,7 +20,7 @@ namespace SinsIIModListManager.Models
         /// <summary>
         /// Mod path on disk.
         /// </summary>
-        public string? ModPath { get; init; }
+        public string? ModPath { get; set; }
 
         /// <summary>
         /// Url of mod logo shown.
@@ -31,17 +31,28 @@ namespace SinsIIModListManager.Models
         /// Initializes a new instance of <see cref="ModData"/>.
         /// </summary>
         /// <param name="modData">Instance of <see cref="JsonElement"/> that describes the mod.</param>
-        public ModData(JsonElement modData)
+        /// <param name="fromGame">Whether the data of the mod comes from game files.</param>
+        public ModData(JsonElement modData, bool fromGame = true)
         {
-            JsonElement profileElement = modData.GetProperty("Profile");
-            ModId = modData.GetProperty("ID").GetInt32();
-            ModName = profileElement.GetProperty("name").GetString();
-            ModPath = modData.GetProperty("PathOnDisk").GetString()?.Replace('/', '\\');
-            ModLogoUrl = profileElement.GetProperty("logo").GetProperty("thumb_640x360").GetString();
+            if (fromGame)
+            {
+                JsonElement profileElement = modData.GetProperty("Profile");
+                ModId = modData.GetProperty("ID").GetInt32();
+                ModName = profileElement.GetProperty("name").GetString();
+                ModPath = modData.GetProperty("PathOnDisk").GetString()?.Replace('/', '\\');
+                ModLogoUrl = profileElement.GetProperty("logo").GetProperty("thumb_640x360").GetString();
+            }
+            else
+            {
+                ModId = modData.GetProperty("ModId").GetInt32();
+                ModName = modData.GetProperty("ModName").GetString();
+                ModPath = modData.GetProperty("ModPath").GetString()?.Replace('/', '\\');
+                ModLogoUrl = modData.GetProperty("ModLogoUrl").GetString();
+            }
         }
 
         /// <summary>
-        /// Initializes a new isntance of <see cref="ModData"/>.
+        /// Initializes a new instance of <see cref="ModData"/>.
         /// </summary>
         /// <remarks>Used for json deserialization.</remarks>
         public ModData()

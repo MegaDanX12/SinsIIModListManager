@@ -3,6 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+        xmlns:s="clr-namespace:System;assembly=mscorlib"
         xmlns:local="clr-namespace:SinsIIModListManager"
         xmlns:viewmodel="clr-namespace:SinsIIModListManager.ViewModels"
         xmlns:resources="clr-namespace:SinsIIModListManager.Resources"
@@ -14,14 +16,52 @@
     </Window.DataContext>
     <Window.Resources>
         <converters:ButtonEnabledConverter x:Key="ButtonEnabledConverter"/>
+        <converters:SearchTextAppendConverter x:Key="SearchTextAppendConverter"/>
+        <converters:AllowSearchConverter x:Key="AllowSearchConverter"/>
+        <converters:AllowPresetSearchConverter x:Key="AllowPresetSearchConverter"/>
+        <converters:LoadPresetDisabledConverter x:Key="LoadPresetDisabledConverter"/>
         <converters:LoadPresetConverter x:Key="LoadPresetConverter"/>
     </Window.Resources>
+    <i:Interaction.Triggers>
+        <i:EventTrigger EventName="Closing">
+            <i:InvokeCommandAction Command="{Binding ClosingCommand}"/>
+        </i:EventTrigger>
+    </i:Interaction.Triggers>
     <Grid MinWidth="800" MinHeight="450" UseLayoutRounding="False">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="30*"/>
             <ColumnDefinition Width="70*"/>
         </Grid.ColumnDefinitions>
-        <ListView x:Name="AvailableModsListView" ItemsSource="{Binding AvailableMods}" HorizontalContentAlignment="Stretch">
+        <Menu Grid.ColumnSpan="2" VerticalAlignment="Top" Height="25">
+            <MenuItem Header="Preset" FontSize="16">
+                <MenuItem Header="{x:Static resources:Resources.MainMenuPresetImportPreset}" Command="{Binding ImportPresetCommand}"/>
+                <MenuItem Header="{x:Static resources:Resources.MainMenuPresetExportPreset}">
+                    <MenuItem Header="{x:Static resources:Resources.MainMenuPresetExportPresetExportActive}" Command="{Binding ExportPresetCommand}">
+                        <MenuItem.CommandParameter>
+                            <s:Boolean>True</s:Boolean>
+                        </MenuItem.CommandParameter>
+                    </MenuItem>
+                    <MenuItem Header="{x:Static resources:Resources.MainMenuPresetExportPresetSelectPreset}" Command="{Binding ExportPresetCommand}">
+                        <MenuItem.CommandParameter>
+                            <s:Boolean>False</s:Boolean>
+                        </MenuItem.CommandParameter>
+                    </MenuItem>
+                </MenuItem>
+                <MenuItem Header="{x:Static resources:Resources.MainMenuPresetCreateFromActive}" Command="{Binding CreatePresetFromActiveModsCommand}"/>
+                <MenuItem Header="{x:Static resources:Resources.MainMenuPresetMergePresets}" Command="{Binding MergePresetsCommand}"/>
+            </MenuItem>
+        </Menu>
+        <DockPanel Height="30" VerticalAlignment="Top" Margin="0,25,0,0" >
+            <Image Source="pack://application:,,,/Images/SearchIcon.png" DockPanel.Dock="Left" HorizontalAlignment="Right" Width="30" />
+            <TextBox x:Name="AvailableModsSearchTextbox" IsReadOnly="{Binding AvailableMods.Count, Converter={StaticResource AllowSearchConverter}, Mode=OneWay}" Background="Transparent" BorderThickness="0,0,0,0" FontSize="24">
+                <i:Interaction.Triggers>
+                    <i:EventTrigger EventName="TextChanged">
+                        <i:InvokeCommandAction Command="{Binding SearchCommand}" CommandParameter="{Binding ElementName=AvailableModsSearchTextbox, Path=Text, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource SearchTextAppendConverter}, ConverterParameter=available}"/>
+                    </i:EventTrigger>
+                </i:Interaction.Triggers>
+            </TextBox>
+        </DockPanel>
+        <ListView x:Name="AvailableModsListView" ItemsSource="{Binding AvailableModsSearch}" HorizontalContentAlignment="Stretch" Margin="0,58,0,0">
             <ListView.Resources>
                 <Style TargetType="GridViewColumnHeader">
                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -46,7 +86,7 @@
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>
-        <TabControl x:Name="ModsTabControl" Grid.Column="1">
+        <TabControl x:Name="ModsTabControl" Grid.Column="1" Margin="0,25,0,0">
             <TabItem Header="{x:Static resources:Resources.ActiveModsTabHeader}">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -57,7 +97,17 @@
                         <ColumnDefinition Width="97*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <ListView x:Name="ActiveModsListView" ItemsSource="{Binding ActiveMods}" HorizontalContentAlignment="Stretch" BorderThickness="0,0,1,0">
+                    <DockPanel Height="30" VerticalAlignment="Top" >
+                        <Image Source="pack://application:,,,/Images/SearchIcon.png" DockPanel.Dock="Left" HorizontalAlignment="Right" Width="30" />
+                        <TextBox x:Name="ActiveModsSearchTextbox" IsReadOnly="{Binding ActiveMods.Count, Converter={StaticResource AllowSearchConverter}, Mode=OneWay}" Background="Transparent" BorderThickness="0,0,0,0" FontSize="24">
+                            <i:Interaction.Triggers>
+                                <i:EventTrigger EventName="TextChanged">
+                                    <i:InvokeCommandAction Command="{Binding SearchCommand}" CommandParameter="{Binding ElementName=ActiveModsSearchTextbox, Path=Text, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource SearchTextAppendConverter}, ConverterParameter=active}"/>
+                                </i:EventTrigger>
+                            </i:Interaction.Triggers>
+                        </TextBox>
+                    </DockPanel>
+                    <ListView x:Name="ActiveModsListView" ItemsSource="{Binding ActiveModsSearch}" HorizontalContentAlignment="Stretch" BorderThickness="0,0,1,0" Margin="0,32,0,0">
                         <ListView.Resources>
                             <Style TargetType="GridViewColumnHeader">
                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -83,11 +133,11 @@
                         </ListView.ItemTemplate>
                     </ListView>
                     <Border BorderBrush="LightGray" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" BorderThickness="0,1,0,0"/>
-                    <Button Command="{Binding AddRemoveModCommand}" CommandParameter="add" IsEnabled="{Binding ElementName=AvailableModsListView, Path=SelectedItems.Count, Converter={StaticResource ButtonEnabledConverter}, ConverterParameter=add/remove, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsAddModButtonText}" Grid.Row="1" Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,10,0,10" FontSize="18" MinWidth="75" MinHeight="25" />
-                    <Button Command="{Binding AddRemoveModCommand}" CommandParameter="remove" IsEnabled="{Binding ElementName=ActiveModsListView, Path=SelectedItems.Count, Converter={StaticResource ButtonEnabledConverter}, ConverterParameter=add/remove, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsRemoveModButtonText}" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,10,10,10" FontSize="18" MinWidth="75" MinHeight="25" />
+                    <Button Command="{Binding AddModCommand}" CommandParameter="add" IsEnabled="{Binding ElementName=AvailableModsListView, Path=SelectedItems.Count, Converter={StaticResource ButtonEnabledConverter}, ConverterParameter=add/remove, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsAddModButtonText}" Grid.Row="1" Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,10,0,10" FontSize="18" MinWidth="75" MinHeight="25" />
+                    <Button Command="{Binding RemoveModCommand}" CommandParameter="remove" IsEnabled="{Binding ElementName=ActiveModsListView, Path=SelectedItems.Count, Converter={StaticResource ButtonEnabledConverter}, ConverterParameter=add/remove, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsRemoveModButtonText}" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,10,10,10" FontSize="18" MinWidth="75" MinHeight="25" />
                     <Button Command="{Binding SaveChangesCommand}" CommandParameter="activeMods" IsEnabled="{Binding IsChanged}" Content="{x:Static resources:Resources.ActiveModsSaveChangesButtonText}" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" VerticalAlignment="Bottom" FontSize="18" MinWidth="75" MinHeight="25" HorizontalAlignment="Center" Margin="0,10,0,10" />
-                    <Button Command="{Binding MoveModCommand}" CommandParameter="up" IsEnabled="{Binding ElementName=ActiveModsListView, Path=SelectedItems.Count, Converter={StaticResource ButtonEnabledConverter}, ConverterParameter=move, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsMoveUpButtonText}" Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Margin="10,0,10,35" FontSize="18" MinWidth="75" MinHeight="25" />
-                    <Button Command="{Binding MoveModCommand}" CommandParameter="down" IsEnabled="{Binding ElementName=ActiveModsListView, Path=SelectedItems.Count, Converter={StaticResource ButtonEnabledConverter}, ConverterParameter=move, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsMoveDownButtonText}" Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Margin="10,35,10,0" FontSize="18" MinWidth="75" MinHeight="25" />
+                    <Button Command="{Binding MoveModCommand}" CommandParameter="up" IsEnabled="{Binding ElementName=ActiveModsListView, Path=SelectedItems.Count, Converter={StaticResource ButtonEnabledConverter}, ConverterParameter=moveActive, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsMoveUpButtonText}" Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Margin="10,0,10,35" FontSize="18" MinWidth="75" MinHeight="25" />
+                    <Button Command="{Binding MoveModCommand}" CommandParameter="down" IsEnabled="{Binding ElementName=ActiveModsListView, Path=SelectedItems.Count, Converter={StaticResource ButtonEnabledConverter}, ConverterParameter=moveActive, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsMoveDownButtonText}" Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Margin="10,35,10,0" FontSize="18" MinWidth="75" MinHeight="25" />
                 </Grid>
             </TabItem>
             <TabItem Header="Preset">
@@ -104,9 +154,32 @@
                     <TextBlock Text="Preset" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,10,10,10" FontSize="18" />
                     <ComboBox x:Name="PresetsCombobox" ItemsSource="{Binding Presets, Mode=OneWay}" DisplayMemberPath="PresetName" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="1" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="300" MinHeight="35" Margin="10,10,0,10" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" IsSynchronizedWithCurrentItem="True" SelectionChanged="PresetsCombobox_SelectionChanged"/>
                     <Button Command="{Binding NewPresetCommand}" Content="{x:Static resources:Resources.ActiveModsAddModButtonText}" Grid.Row="0" Grid.Column="1" VerticalAlignment="Top" Margin="0,10,10,0" FontSize="18" MinWidth="75" MinHeight="25"/>
-                    <Button Command="{Binding RemovePresetCommand}" CommandParameter="{Binding ElementName=PresetsCombobox, Path=SelectedItem}" IsEnabled="{Binding ElementName=PresetsCombobox, Path=SelectedIndex, Converter={StaticResource LoadPresetConverter}, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsRemoveModButtonText}" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Top" Margin="0,45,10,10" FontSize="18" MinWidth="75" MinHeight="25"/>
-                    <Button Command="{Binding LoadPresetCommand}" IsEnabled="{Binding ElementName=PresetsCombobox, Path=SelectedIndex, Converter={StaticResource LoadPresetConverter}, Mode=OneWay}" Content="{x:Static resources:Resources.ModPresetsActivatePresetButtonText}" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Top" Margin="0,85,10,10" FontSize="18" MinWidth="75" MinHeight="25"/>
-                    <ListView x:Name="ModPresetListView" Grid.Row="1" ItemsSource="{Binding ActiveModPreset.PresetMods}" HorizontalContentAlignment="Stretch" BorderThickness="0,0,1,0">
+                    <Button Command="{Binding RemovePresetCommand}" CommandParameter="{Binding ElementName=PresetsCombobox, Path=SelectedItem}" IsEnabled="{Binding Presets.Count, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsRemoveModButtonText}" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Top" Margin="0,45,10,10" FontSize="18" MinWidth="75" MinHeight="25"/>
+                    <Button x:Name="LoadPresetButton" ToolTip="{Binding ElementName=LoadPresetButton, Path=IsEnabled, Converter={StaticResource LoadPresetDisabledConverter}}" ToolTipService.ShowOnDisabled="True" Command="{Binding LoadPresetCommand}" Content="{x:Static resources:Resources.ModPresetsActivatePresetButtonText}" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Top" Margin="0,85,10,10" FontSize="18" MinWidth="75" MinHeight="25">
+                        <Button.IsEnabled>
+                            <MultiBinding Converter="{StaticResource LoadPresetConverter}" Mode="OneWay">
+                                <Binding Path="ActiveModPreset"/>
+                                <Binding Path="ActiveModPreset.PresetModsSearch.Count"/>
+                            </MultiBinding>
+                        </Button.IsEnabled>
+                    </Button>
+                    <DockPanel Grid.Row="1" Height="30" VerticalAlignment="Top" >
+                        <Image Source="pack://application:,,,/Images/SearchIcon.png" DockPanel.Dock="Left" HorizontalAlignment="Right" Width="30" />
+                        <TextBox x:Name="PresetModsSearchTextbox" Background="Transparent" BorderThickness="0,0,0,0" FontSize="24">
+                            <TextBox.IsReadOnly>
+                                <MultiBinding Converter="{StaticResource AllowPresetSearchConverter}" Mode="OneWay">
+                                    <Binding Path="ActiveModPreset"/>
+                                    <Binding Path="ActiveModPreset.PresetMods.Count"/>
+                                </MultiBinding>
+                            </TextBox.IsReadOnly>
+                            <i:Interaction.Triggers>
+                                <i:EventTrigger EventName="TextChanged">
+                                    <i:InvokeCommandAction Command="{Binding SearchCommand}" CommandParameter="{Binding ElementName=PresetModsSearchTextbox, Path=Text, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource SearchTextAppendConverter}, ConverterParameter=preset}"/>
+                                </i:EventTrigger>
+                            </i:Interaction.Triggers>
+                        </TextBox>
+                    </DockPanel>
+                    <ListView x:Name="ModPresetListView" Grid.Row="1" ItemsSource="{Binding ActiveModPreset.PresetModsSearch}" HorizontalContentAlignment="Stretch" BorderThickness="0,0,1,0" Margin="0,32,0,0">
                         <ListView.Resources>
                             <Style TargetType="GridViewColumnHeader">
                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -132,11 +205,11 @@
                         </ListView.ItemTemplate>
                     </ListView>
                     <Border BorderBrush="LightGray" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" BorderThickness="0,1,0,0"/>
-                    <Button Command="{Binding AddRemoveModCommand}" CommandParameter="presetAdd" IsEnabled="{Binding ElementName=AvailableModsListView, Path=SelectedItems.Count, Converter={StaticResource ButtonEnabledConverter}, ConverterParameter=add/remove, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsAddModButtonText}" Grid.Row="2" Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,10,0,10" FontSize="18" MinWidth="75" MinHeight="25"/>
-                    <Button Command="{Binding AddRemoveModCommand}" CommandParameter="presetRemove" IsEnabled="{Binding ElementName=ModPresetListView, Path=SelectedItems.Count, Converter={StaticResource ButtonEnabledConverter}, ConverterParameter=add/remove, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsRemoveModButtonText}" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,10,10,10" FontSize="18" MinWidth="75" MinHeight="25"/>
+                    <Button Command="{Binding AddModCommand}" CommandParameter="presetAdd" IsEnabled="{Binding ElementName=AvailableModsListView, Path=SelectedItems.Count, Converter={StaticResource ButtonEnabledConverter}, ConverterParameter=add/remove, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsAddModButtonText}" Grid.Row="2" Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,10,0,10" FontSize="18" MinWidth="75" MinHeight="25"/>
+                    <Button Command="{Binding RemoveModCommand}" CommandParameter="presetRemove" IsEnabled="{Binding ElementName=ModPresetListView, Path=SelectedItems.Count, Converter={StaticResource ButtonEnabledConverter}, ConverterParameter=add/remove, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsRemoveModButtonText}" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,10,10,10" FontSize="18" MinWidth="75" MinHeight="25"/>
                     <Button Command="{Binding SaveChangesCommand}" CommandParameter="preset" IsEnabled="{Binding IsPresetChanged}" Content="{x:Static resources:Resources.ActiveModsSaveChangesButtonText}" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" VerticalAlignment="Bottom" FontSize="18" MinWidth="75" MinHeight="25" HorizontalAlignment="Center" Margin="0,10,0,10"/>
-                    <Button Command="{Binding MoveModCommand}" CommandParameter="presetUp" IsEnabled="{Binding ElementName=ModPresetListView, Path=SelectedItems.Count, Converter={StaticResource ButtonEnabledConverter}, ConverterParameter=move, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsMoveUpButtonText}" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="10,0,10,35" FontSize="18" MinWidth="75" MinHeight="25"/>
-                    <Button Command="{Binding MoveModCommand}" CommandParameter="presetDown" IsEnabled="{Binding ElementName=ModPresetListView, Path=SelectedItems.Count, Converter={StaticResource ButtonEnabledConverter}, ConverterParameter=move, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsMoveDownButtonText}" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="10,35,10,0" FontSize="18" MinWidth="75" MinHeight="25"/>
+                    <Button Command="{Binding MoveModCommand}" CommandParameter="presetUp" IsEnabled="{Binding ElementName=ModPresetListView, Path=SelectedItems.Count, Converter={StaticResource ButtonEnabledConverter}, ConverterParameter=movePreset, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsMoveUpButtonText}" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="10,0,10,35" FontSize="18" MinWidth="75" MinHeight="25"/>
+                    <Button Command="{Binding MoveModCommand}" CommandParameter="presetDown" IsEnabled="{Binding ElementName=ModPresetListView, Path=SelectedItems.Count, Converter={StaticResource ButtonEnabledConverter}, ConverterParameter=movePreset, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsMoveDownButtonText}" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="10,35,10,0" FontSize="18" MinWidth="75" MinHeight="25"/>
                 </Grid>
             </TabItem>
         </TabControl>

@@ -1,16 +1,30 @@
-﻿using System.Globalization;
+﻿using SinsIIModListManager.Messages;
+using SinsIIModListManager.ViewModels;
+using System.Globalization;
 using System.Windows.Data;
+using CommunityToolkit.Mvvm.Messaging;
 
 namespace SinsIIModListManager.Converters
 {
+    [ValueConversion(typeof(string), typeof(bool))]
     public class ButtonEnabledConverter : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
             string param = (string)parameter;
             int count = (int)value;
-            if (param is "move")
+            if (param.StartsWith("move"))
             {
+                GetViewmodelInstanceMessage message = new();
+                MainViewmodel vm = (MainViewmodel)(ViewmodelBase)Utils.CrossViewmodelMessenger.Send(message);
+                if (param is "moveActive" && vm!.ActiveModsSearching)
+                {
+                    return false;
+                }
+                if (param is "movePreset" && vm!.ActiveModPreset?.PresetModSearching == true)
+                {
+                    return false;
+                }
                 if (count is 1)
                 {
                     return true;

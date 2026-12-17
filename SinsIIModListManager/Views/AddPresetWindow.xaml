@@ -18,7 +18,7 @@
         </Grid.RowDefinitions>
         <TextBlock Text="{x:Static resources:Resources.AddPresetWindowPresetNameTextblock}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,10,0,0"/>
         <TextBox x:Name="PresetNameTextbox" TextWrapping="Wrap" Text="{Binding NewPresetName, Mode=OneWayToSource, UpdateSourceTrigger=PropertyChanged}" Width="120" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,27,0,10" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
-        <Button IsEnabled="{Binding NewPresetName.Length}" Command="{Binding NewPresetConfirmCommand}" CommandParameter="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type Window}}}" Grid.Row="1" Content="OK" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,0,0,10" MinWidth="75" MinHeight="25" IsDefault="True"/>
+        <Button Command="{Binding NewPresetConfirmCommand}" Grid.Row="1" Content="OK" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10,0,0,10" MinWidth="75" MinHeight="25" IsDefault="True"/>
         <Button Grid.Row="1" Content="{x:Static resources:Resources.CancelButton}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,10,10" MinWidth="75" MinHeight="25" Click="Button_Click" IsCancel="True"/>
     </Grid>
 </Window>

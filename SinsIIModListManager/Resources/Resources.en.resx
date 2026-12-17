@@ -171,10 +171,137 @@
   <data name="PresetAlreadyExistsErrorMessageCaption" xml:space="preserve">
     <value>Preset already exists</value>
   </data>
+  <data name="MainMenuPresetImportPreset" xml:space="preserve">
+    <value>Import preset</value>
+  </data>
   <data name="RemovePresetConfirmationMessageBoxCaption" xml:space="preserve">
     <value>Remove preset</value>
   </data>
   <data name="RemovePresetConfirmationMessageBoxText" xml:space="preserve">
     <value>Are you sure you want to delete this preset?</value>
+  </data>
+  <data name="MainMenuPresetExportPreset" xml:space="preserve">
+    <value>Export preset</value>
+  </data>
+  <data name="MainMenuPresetCreateFromActive" xml:space="preserve">
+    <value>Create presets from active mods</value>
+  </data>
+  <data name="MainMenuPresetMergePresets" xml:space="preserve">
+    <value>Merge presets</value>
+  </data>
+  <data name="ImportPresetWindowTitle" xml:space="preserve">
+    <value>Import/export preset</value>
+  </data>
+  <data name="ImportPresetWindowJsonFilePathTextblock" xml:space="preserve">
+    <value>JSON file path</value>
+  </data>
+  <data name="ImportPresetWindowBrowseButton" xml:space="preserve">
+    <value>Browse</value>
+  </data>
+  <data name="PresetAlreadyExistsNewNameWarningMessageBoxText" xml:space="preserve">
+    <value>There already exists a present with this name.
+
+Press OK to set a new name, press Cancel to stop the import operation.</value>
+  </data>
+  <data name="PresetModifiedWarningMessageBoxTitle" xml:space="preserve">
+    <value>Unsaved preset</value>
+  </data>
+  <data name="PresetModifiedWarningMessageBoxText" xml:space="preserve">
+    <value>The preset has been modified but not saved.
+
+Save?</value>
+  </data>
+  <data name="MainMenuPresetExportPresetExportActive" xml:space="preserve">
+    <value>Export active preset</value>
+  </data>
+  <data name="MainMenuPresetExportPresetSelectPreset" xml:space="preserve">
+    <value>Select preset</value>
+  </data>
+  <data name="FileAlreadyExistsWarningTitle" xml:space="preserve">
+    <value>File exists</value>
+  </data>
+  <data name="FileAlreadyExistsWarningMessage" xml:space="preserve">
+    <value>A file with the same name already exists.
+
+Overwrite?</value>
+  </data>
+  <data name="LoadPresetButtonDisabledTooltip" xml:space="preserve">
+    <value>A preset can be loaded only if at least a mod is present.</value>
+  </data>
+  <data name="NoPresetSelectedErrorTitle" xml:space="preserve">
+    <value>No preset selected</value>
+  </data>
+  <data name="NoPresetSelectedErrorMessage" xml:space="preserve">
+    <value>No preset has been selected.</value>
+  </data>
+  <data name="ModsNotInstalledWarningTitle" xml:space="preserve">
+    <value>Mods not installed</value>
+  </data>
+  <data name="ModsNotInstalledWarningMessage" xml:space="preserve">
+    <value>The following mods are not installed:
+</value>
+  </data>
+  <data name="PresetSelectionWindowTitle" xml:space="preserve">
+    <value>Select preset</value>
+  </data>
+  <data name="ExportCompleteMessageTitle" xml:space="preserve">
+    <value>Export complete</value>
+  </data>
+  <data name="ExportCompleteMessageText" xml:space="preserve">
+    <value>Export has been completed.</value>
+  </data>
+  <data name="ModsNotInstalledPresetNameWarningMessage" xml:space="preserve">
+    <value>The following mods are not installed:
+
+Name:</value>
+  </data>
+  <data name="ActiveModsModifiedWarningMessageBoxTitle" xml:space="preserve">
+    <value>Active mods modified</value>
+  </data>
+  <data name="ActiveModsModifiedWarningMessageBoxMessage" xml:space="preserve">
+    <value>The active mods have been modified but not saved.
+
+Save?</value>
+  </data>
+  <data name="InitializationFailureErrorMessageText" xml:space="preserve">
+    <value>Initialization failed:
+
+</value>
+  </data>
+  <data name="InitializationFailureErrorMessageTitle" xml:space="preserve">
+    <value>Initialization failed
+</value>
+  </data>
+  <data name="EnabledModsReadFailureErrorMessage" xml:space="preserve">
+    <value>Unable to retrieve active mod list: </value>
+  </data>
+  <data name="AvailableModsReadFailureErrorMessage" xml:space="preserve">
+    <value>Unable to retrieve available mods list: </value>
+  </data>
+  <data name="SettingsReadFailureErrorMessage" xml:space="preserve">
+    <value>Unable to read game settings: </value>
+  </data>
+  <data name="GameAppDataDirectoryMissingErrorMessage" xml:space="preserve">
+    <value>The app data folder of Sins 2 was not found</value>
+  </data>
+  <data name="GameNotFoundWarningMessageBoxText" xml:space="preserve">
+    <value>The game was not found.
+
+Press OK to provide the installation directory, press Cancel to close the program.</value>
+  </data>
+  <data name="GameNotFoundWarningMessageBoxTitle" xml:space="preserve">
+    <value>Game not found</value>
+  </data>
+  <data name="GameNotFoundErrorMessageBoxText" xml:space="preserve">
+    <value>The game executable could not be found in the given folder.</value>
+  </data>
+  <data name="GameRunningWarningMessageBoxText" xml:space="preserve">
+    <value>The game is running, all functions are disabled until its closure.</value>
+  </data>
+  <data name="GameRunningWarningMessageBoxTitle" xml:space="preserve">
+    <value>Game running</value>
+  </data>
+  <data name="GameStartDetectedWarningMessageBoxText" xml:space="preserve">
+    <value>Game start detected, all functions are disabled until closure.</value>
   </data>
 </root>

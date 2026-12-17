@@ -88,6 +88,26 @@ namespace SinsIIModListManager.Resources {
         }
         
         /// <summary>
+        ///   Cerca una stringa localizzata simile a Le mod attive sono state modificate ma non salvate.
+        ///
+        ///Salvare?.
+        /// </summary>
+        public static string ActiveModsModifiedWarningMessageBoxMessage {
+            get {
+                return ResourceManager.GetString("ActiveModsModifiedWarningMessageBoxMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Mod attive modificate.
+        /// </summary>
+        public static string ActiveModsModifiedWarningMessageBoxTitle {
+            get {
+                return ResourceManager.GetString("ActiveModsModifiedWarningMessageBoxTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Cerca una stringa localizzata simile a Sposta giù.
         /// </summary>
         public static string ActiveModsMoveDownButtonText {
@@ -151,11 +171,188 @@ namespace SinsIIModListManager.Resources {
         }
         
         /// <summary>
+        ///   Cerca una stringa localizzata simile a Impossibile recuperare la lista di mod disponibili: .
+        /// </summary>
+        public static string AvailableModsReadFailureErrorMessage {
+            get {
+                return ResourceManager.GetString("AvailableModsReadFailureErrorMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Cerca una stringa localizzata simile a Annulla.
         /// </summary>
         public static string CancelButton {
             get {
                 return ResourceManager.GetString("CancelButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Impossibile recuperare la lista di mod attive: .
+        /// </summary>
+        public static string EnabledModsReadFailureErrorMessage {
+            get {
+                return ResourceManager.GetString("EnabledModsReadFailureErrorMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a L&apos;esportazione è stata completata..
+        /// </summary>
+        public static string ExportCompleteMessageText {
+            get {
+                return ResourceManager.GetString("ExportCompleteMessageText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Esportazione completata.
+        /// </summary>
+        public static string ExportCompleteMessageTitle {
+            get {
+                return ResourceManager.GetString("ExportCompleteMessageTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Esiste già un file con questo nome.
+        ///
+        ///Sovrascrivere?.
+        /// </summary>
+        public static string FileAlreadyExistsWarningMessage {
+            get {
+                return ResourceManager.GetString("FileAlreadyExistsWarningMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a File già esistente.
+        /// </summary>
+        public static string FileAlreadyExistsWarningTitle {
+            get {
+                return ResourceManager.GetString("FileAlreadyExistsWarningTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a La cartella dati di Sins 2 non è stata trovata.
+        /// </summary>
+        public static string GameAppDataDirectoryMissingErrorMessage {
+            get {
+                return ResourceManager.GetString("GameAppDataDirectoryMissingErrorMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a L&apos;eseguibile del gioco non è stato trovato nella cartella indicata..
+        /// </summary>
+        public static string GameNotFoundErrorMessageBoxText {
+            get {
+                return ResourceManager.GetString("GameNotFoundErrorMessageBoxText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Il gioco non è stato trovato.
+        ///
+        ///Premere OK per indicare la cartella di installazione, premere Annulla per chiudere l&apos;applicazione..
+        /// </summary>
+        public static string GameNotFoundWarningMessageBoxText {
+            get {
+                return ResourceManager.GetString("GameNotFoundWarningMessageBoxText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Gioco non trovato.
+        /// </summary>
+        public static string GameNotFoundWarningMessageBoxTitle {
+            get {
+                return ResourceManager.GetString("GameNotFoundWarningMessageBoxTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Il gioco è in esecuzione, tutte le funzionalità dell&apos;applicazione sono disattivate fino alla chiusura..
+        /// </summary>
+        public static string GameRunningWarningMessageBoxText {
+            get {
+                return ResourceManager.GetString("GameRunningWarningMessageBoxText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Gioco in esecuzione.
+        /// </summary>
+        public static string GameRunningWarningMessageBoxTitle {
+            get {
+                return ResourceManager.GetString("GameRunningWarningMessageBoxTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Rilevato avvio del gioco, le funzionalità dell&apos;applicazione saranno disattivate fino alla sua chiusura..
+        /// </summary>
+        public static string GameStartDetectedWarningMessageBoxText {
+            get {
+                return ResourceManager.GetString("GameStartDetectedWarningMessageBoxText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Sfoglia.
+        /// </summary>
+        public static string ImportPresetWindowBrowseButton {
+            get {
+                return ResourceManager.GetString("ImportPresetWindowBrowseButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Percorso file JSON.
+        /// </summary>
+        public static string ImportPresetWindowJsonFilePathTextblock {
+            get {
+                return ResourceManager.GetString("ImportPresetWindowJsonFilePathTextblock", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Importa/esporta preset.
+        /// </summary>
+        public static string ImportPresetWindowTitle {
+            get {
+                return ResourceManager.GetString("ImportPresetWindowTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Avvio non riuscito:
+        ///
+        ///.
+        /// </summary>
+        public static string InitializationFailureErrorMessageText {
+            get {
+                return ResourceManager.GetString("InitializationFailureErrorMessageText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Avvio non riuscito.
+        /// </summary>
+        public static string InitializationFailureErrorMessageTitle {
+            get {
+                return ResourceManager.GetString("InitializationFailureErrorMessageTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Il caricamento di un preset è possibile solo con almeno una mod presente..
+        /// </summary>
+        public static string LoadPresetButtonDisabledTooltip {
+            get {
+                return ResourceManager.GetString("LoadPresetButtonDisabledTooltip", resourceCulture);
             }
         }
         
@@ -174,6 +371,60 @@ namespace SinsIIModListManager.Resources {
         public static string LoadPresetConfirmationMessageBoxText {
             get {
                 return ResourceManager.GetString("LoadPresetConfirmationMessageBoxText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Crea preset da mod attive.
+        /// </summary>
+        public static string MainMenuPresetCreateFromActive {
+            get {
+                return ResourceManager.GetString("MainMenuPresetCreateFromActive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Esporta preset.
+        /// </summary>
+        public static string MainMenuPresetExportPreset {
+            get {
+                return ResourceManager.GetString("MainMenuPresetExportPreset", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Esport preset attivo.
+        /// </summary>
+        public static string MainMenuPresetExportPresetExportActive {
+            get {
+                return ResourceManager.GetString("MainMenuPresetExportPresetExportActive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Seleziona preset.
+        /// </summary>
+        public static string MainMenuPresetExportPresetSelectPreset {
+            get {
+                return ResourceManager.GetString("MainMenuPresetExportPresetSelectPreset", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Importa preset.
+        /// </summary>
+        public static string MainMenuPresetImportPreset {
+            get {
+                return ResourceManager.GetString("MainMenuPresetImportPreset", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Unisci preset.
+        /// </summary>
+        public static string MainMenuPresetMergePresets {
+            get {
+                return ResourceManager.GetString("MainMenuPresetMergePresets", resourceCulture);
             }
         }
         
@@ -205,6 +456,53 @@ namespace SinsIIModListManager.Resources {
         }
         
         /// <summary>
+        ///   Cerca una stringa localizzata simile a Le seguenti mod non sono installate:
+        ///
+        ///Nome: .
+        /// </summary>
+        public static string ModsNotInstalledPresetNameWarningMessage {
+            get {
+                return ResourceManager.GetString("ModsNotInstalledPresetNameWarningMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Le seguenti mod non sono installate:.
+        /// </summary>
+        public static string ModsNotInstalledWarningMessage {
+            get {
+                return ResourceManager.GetString("ModsNotInstalledWarningMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Mod non installate.
+        /// </summary>
+        public static string ModsNotInstalledWarningTitle {
+            get {
+                return ResourceManager.GetString("ModsNotInstalledWarningTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Nessun preset è stato selezionato..
+        /// </summary>
+        public static string NoPresetSelectedErrorMessage {
+            get {
+                return ResourceManager.GetString("NoPresetSelectedErrorMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Nessun preset selezionato.
+        /// </summary>
+        public static string NoPresetSelectedErrorTitle {
+            get {
+                return ResourceManager.GetString("NoPresetSelectedErrorTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Cerca una stringa localizzata simile a Esiste già un preset con questo nome..
         /// </summary>
         public static string PresetAlreadyExistsErrorMessageBoxText {
@@ -223,6 +521,46 @@ namespace SinsIIModListManager.Resources {
         }
         
         /// <summary>
+        ///   Cerca una stringa localizzata simile a Esiste già un preset con questo nome.
+        ///
+        ///Premere OK per impostare un nuovo nome, premere Annulla per interrompere l&apos;importazione..
+        /// </summary>
+        public static string PresetAlreadyExistsNewNameWarningMessageBoxText {
+            get {
+                return ResourceManager.GetString("PresetAlreadyExistsNewNameWarningMessageBoxText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Il preset è stato modificato ma non salvato.
+        ///
+        ///Salvare?.
+        /// </summary>
+        public static string PresetModifiedWarningMessageBoxText {
+            get {
+                return ResourceManager.GetString("PresetModifiedWarningMessageBoxText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Preset non salvato.
+        /// </summary>
+        public static string PresetModifiedWarningMessageBoxTitle {
+            get {
+                return ResourceManager.GetString("PresetModifiedWarningMessageBoxTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Seleziona preset.
+        /// </summary>
+        public static string PresetSelectionWindowTitle {
+            get {
+                return ResourceManager.GetString("PresetSelectionWindowTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Cerca una stringa localizzata simile a Rimuovi preset.
         /// </summary>
         public static string RemovePresetConfirmationMessageBoxCaption {
@@ -237,6 +575,15 @@ namespace SinsIIModListManager.Resources {
         public static string RemovePresetConfirmationMessageBoxText {
             get {
                 return ResourceManager.GetString("RemovePresetConfirmationMessageBoxText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Impossibile leggere le impostazioni di gioco: .
+        /// </summary>
+        public static string SettingsReadFailureErrorMessage {
+            get {
+                return ResourceManager.GetString("SettingsReadFailureErrorMessage", resourceCulture);
             }
         }
     }
