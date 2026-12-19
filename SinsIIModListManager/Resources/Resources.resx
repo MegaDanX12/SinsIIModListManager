@@ -117,8 +117,8 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="ActiveModsAddModButtonText" xml:space="preserve">
-    <value>Aggiungi</value>
+  <data name="MainMenuSettings" xml:space="preserve">
+    <value>Impostazioni</value>
   </data>
   <data name="ActiveModsConfigurationSavedMessageBoxCaption" xml:space="preserve">
     <value>Salvataggio effettuato</value>
@@ -301,5 +301,62 @@ Premere OK per indicare la cartella di installazione, premere Annulla per chiude
   </data>
   <data name="GameStartDetectedWarningMessageBoxText" xml:space="preserve">
     <value>Rilevato avvio del gioco, le funzionalità dell'applicazione saranno disattivate fino alla sua chiusura.</value>
+  </data>
+  <data name="MainMenuPresetCreatePlaylist" xml:space="preserve">
+    <value>Crea playlist da preset</value>
+  </data>
+  <data name="MainMenuPresetPlaylistCreateFromActivePreset" xml:space="preserve">
+    <value>Crea playlist da preset attivo</value>
+  </data>
+  <data name="SettingsWindowTitle" xml:space="preserve">
+    <value>Impostazioni</value>
+  </data>
+  <data name="SettingsWindowSaveGroupboxSaveOnCloseCheckbox" xml:space="preserve">
+    <value>Salva le modifiche alla chiusura dell'applicazione</value>
+  </data>
+  <data name="SettingsWindowSaveGroupboxTitle" xml:space="preserve">
+    <value>Salvataggio</value>
+  </data>
+  <data name="SettingsWindowSaveGroupboxSaveEventsTextblock" xml:space="preserve">
+    <value>Salva su evento</value>
+  </data>
+  <data name="SettingsWindowSaveGroupboxSaveEveryTextblock" xml:space="preserve">
+    <value>Salva dopo</value>
+  </data>
+  <data name="SettingsWindowSaveGroupboxEventsListboxMoveEvent" xml:space="preserve">
+    <value>Sposta mod (su/giù)</value>
+  </data>
+  <data name="SettingsWindowSaveGroupboxEventsListboxAddEvent" xml:space="preserve">
+    <value>Aggiungi mod</value>
+  </data>
+  <data name="SettingsWindowSaveGroupboxEventsListboxRemoveEvent" xml:space="preserve">
+    <value>Rimuovi mod</value>
+  </data>
+  <data name="MinutesText" xml:space="preserve">
+    <value>minuti</value>
+  </data>
+  <data name="ApplyButton" xml:space="preserve">
+    <value>Applica</value>
+  </data>
+  <data name="DisabledText" xml:space="preserve">
+    <value>Disattivato</value>
+  </data>
+  <data name="MinuteText" xml:space="preserve">
+    <value>minuto</value>
+  </data>
+  <data name="ActiveModsAddModButtonText" xml:space="preserve">
+    <value>Aggiungi</value>
+  </data>
+  <data name="SettingsWindowModioGroupboxApiAddressTextblock" xml:space="preserve">
+    <value>Indirizzo API</value>
+  </data>
+  <data name="SettingsWindowPlaylistsGroupboxNewPresetsAsPlaylists" xml:space="preserve">
+    <value>Salva nuovi preset come playlist</value>
+  </data>
+  <data name="SettingsWindowPlaylistsGroupboxLoadGamePlaylists" xml:space="preserve">
+    <value>Carica le playlist di gioco come preset</value>
+  </data>
+  <data name="SettingsWindowPlaylistsGroupboxKeepPlaylistsSynced" xml:space="preserve">
+    <value>Mantieni sincronizzate le playlist con il preset associato</value>
   </data>
 </root>

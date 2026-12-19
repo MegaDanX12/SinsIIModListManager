@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using SinsIIModListManager.Messages;
 using SinsIIModListManager.Models;
+using System.Windows;
 
 namespace SinsIIModListManager.ViewModels
 {
@@ -37,9 +38,18 @@ namespace SinsIIModListManager.ViewModels
         [RelayCommand(CanExecute = nameof(CanConfirmCreation))]
         private void NewPresetConfirm()
         {
-            NewPreset = new(NewPresetName!);
-            CloseWindowMessage message = new(true);
-            _ = Messenger.Send(message);
+            GetViewmodelInstanceMessage mainVMInstanceMessage = new();
+            MainViewmodel mainVm = (MainViewmodel)Utils.CrossViewmodelMessenger.Send(mainVMInstanceMessage);
+            if (!mainVm.IsGameRunning)
+            {
+                NewPreset = new(NewPresetName!);
+                CloseWindowMessage message = new(true);
+                _ = Messenger.Send(message);
+            }
+            else
+            {
+                _ = MessageBox.Show(Resources.Resources.GameRunningWarningMessageBoxText, Resources.Resources.GameRunningWarningMessageBoxTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
         }
 
         /// <summary>

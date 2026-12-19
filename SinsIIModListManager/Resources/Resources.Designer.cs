@@ -171,6 +171,15 @@ namespace SinsIIModListManager.Resources {
         }
         
         /// <summary>
+        ///   Cerca una stringa localizzata simile a Applica.
+        /// </summary>
+        public static string ApplyButton {
+            get {
+                return ResourceManager.GetString("ApplyButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Cerca una stringa localizzata simile a Impossibile recuperare la lista di mod disponibili: .
         /// </summary>
         public static string AvailableModsReadFailureErrorMessage {
@@ -185,6 +194,15 @@ namespace SinsIIModListManager.Resources {
         public static string CancelButton {
             get {
                 return ResourceManager.GetString("CancelButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Disattivato.
+        /// </summary>
+        public static string DisabledText {
+            get {
+                return ResourceManager.GetString("DisabledText", resourceCulture);
             }
         }
         
@@ -384,6 +402,15 @@ namespace SinsIIModListManager.Resources {
         }
         
         /// <summary>
+        ///   Cerca una stringa localizzata simile a Crea playlist da preset.
+        /// </summary>
+        public static string MainMenuPresetCreatePlaylist {
+            get {
+                return ResourceManager.GetString("MainMenuPresetCreatePlaylist", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Cerca una stringa localizzata simile a Esporta preset.
         /// </summary>
         public static string MainMenuPresetExportPreset {
@@ -425,6 +452,42 @@ namespace SinsIIModListManager.Resources {
         public static string MainMenuPresetMergePresets {
             get {
                 return ResourceManager.GetString("MainMenuPresetMergePresets", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Crea playlist da preset attivo.
+        /// </summary>
+        public static string MainMenuPresetPlaylistCreateFromActivePreset {
+            get {
+                return ResourceManager.GetString("MainMenuPresetPlaylistCreateFromActivePreset", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Impostazioni.
+        /// </summary>
+        public static string MainMenuSettings {
+            get {
+                return ResourceManager.GetString("MainMenuSettings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a minuti.
+        /// </summary>
+        public static string MinutesText {
+            get {
+                return ResourceManager.GetString("MinutesText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a minuto.
+        /// </summary>
+        public static string MinuteText {
+            get {
+                return ResourceManager.GetString("MinuteText", resourceCulture);
             }
         }
         
@@ -584,6 +647,114 @@ namespace SinsIIModListManager.Resources {
         public static string SettingsReadFailureErrorMessage {
             get {
                 return ResourceManager.GetString("SettingsReadFailureErrorMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Indirizzo API.
+        /// </summary>
+        public static string SettingsWindowModioGroupboxApiAddressTextblock {
+            get {
+                return ResourceManager.GetString("SettingsWindowModioGroupboxApiAddressTextblock", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Mantieni sincronizzate le playlist con il preset associato.
+        /// </summary>
+        public static string SettingsWindowPlaylistsGroupboxKeepPlaylistsSynced {
+            get {
+                return ResourceManager.GetString("SettingsWindowPlaylistsGroupboxKeepPlaylistsSynced", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Carica le playlist di gioco come preset.
+        /// </summary>
+        public static string SettingsWindowPlaylistsGroupboxLoadGamePlaylists {
+            get {
+                return ResourceManager.GetString("SettingsWindowPlaylistsGroupboxLoadGamePlaylists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Salva nuovi preset come playlist.
+        /// </summary>
+        public static string SettingsWindowPlaylistsGroupboxNewPresetsAsPlaylists {
+            get {
+                return ResourceManager.GetString("SettingsWindowPlaylistsGroupboxNewPresetsAsPlaylists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Aggiungi mod.
+        /// </summary>
+        public static string SettingsWindowSaveGroupboxEventsListboxAddEvent {
+            get {
+                return ResourceManager.GetString("SettingsWindowSaveGroupboxEventsListboxAddEvent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Sposta mod (su/giù).
+        /// </summary>
+        public static string SettingsWindowSaveGroupboxEventsListboxMoveEvent {
+            get {
+                return ResourceManager.GetString("SettingsWindowSaveGroupboxEventsListboxMoveEvent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Rimuovi mod.
+        /// </summary>
+        public static string SettingsWindowSaveGroupboxEventsListboxRemoveEvent {
+            get {
+                return ResourceManager.GetString("SettingsWindowSaveGroupboxEventsListboxRemoveEvent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Salva su evento.
+        /// </summary>
+        public static string SettingsWindowSaveGroupboxSaveEventsTextblock {
+            get {
+                return ResourceManager.GetString("SettingsWindowSaveGroupboxSaveEventsTextblock", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Salva dopo.
+        /// </summary>
+        public static string SettingsWindowSaveGroupboxSaveEveryTextblock {
+            get {
+                return ResourceManager.GetString("SettingsWindowSaveGroupboxSaveEveryTextblock", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Salva le modifiche alla chiusura dell&apos;applicazione.
+        /// </summary>
+        public static string SettingsWindowSaveGroupboxSaveOnCloseCheckbox {
+            get {
+                return ResourceManager.GetString("SettingsWindowSaveGroupboxSaveOnCloseCheckbox", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Salvataggio.
+        /// </summary>
+        public static string SettingsWindowSaveGroupboxTitle {
+            get {
+                return ResourceManager.GetString("SettingsWindowSaveGroupboxTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Impostazioni.
+        /// </summary>
+        public static string SettingsWindowTitle {
+            get {
+                return ResourceManager.GetString("SettingsWindowTitle", resourceCulture);
             }
         }
     }

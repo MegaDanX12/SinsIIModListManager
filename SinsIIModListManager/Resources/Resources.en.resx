@@ -117,8 +117,8 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="ActiveModsAddModButtonText" xml:space="preserve">
-    <value>Add</value>
+  <data name="MainMenuSettings" xml:space="preserve">
+    <value>Settings</value>
   </data>
   <data name="ActiveModsConfigurationSavedMessageBoxCaption" xml:space="preserve">
     <value>Save completed</value>
@@ -303,5 +303,62 @@ Press OK to provide the installation directory, press Cancel to close the progra
   </data>
   <data name="GameStartDetectedWarningMessageBoxText" xml:space="preserve">
     <value>Game start detected, all functions are disabled until closure.</value>
+  </data>
+  <data name="MainMenuPresetCreatePlaylist" xml:space="preserve">
+    <value>Create playlist from preset</value>
+  </data>
+  <data name="MainMenuPresetPlaylistCreateFromActivePreset" xml:space="preserve">
+    <value>Create playlist from active preset</value>
+  </data>
+  <data name="SettingsWindowTitle" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="SettingsWindowSaveGroupboxSaveOnCloseCheckbox" xml:space="preserve">
+    <value>Save changes on application close</value>
+  </data>
+  <data name="SettingsWindowSaveGroupboxTitle" xml:space="preserve">
+    <value>Saving</value>
+  </data>
+  <data name="SettingsWindowSaveGroupboxSaveEventsTextblock" xml:space="preserve">
+    <value>Save on event</value>
+  </data>
+  <data name="SettingsWindowSaveGroupboxSaveEveryTextblock" xml:space="preserve">
+    <value>Save after</value>
+  </data>
+  <data name="SettingsWindowSaveGroupboxEventsListboxMoveEvent" xml:space="preserve">
+    <value>Move mod (up/down)</value>
+  </data>
+  <data name="SettingsWindowSaveGroupboxEventsListboxAddEvent" xml:space="preserve">
+    <value>Add mod</value>
+  </data>
+  <data name="SettingsWindowSaveGroupboxEventsListboxRemoveEvent" xml:space="preserve">
+    <value>Remove mod</value>
+  </data>
+  <data name="MinutesText" xml:space="preserve">
+    <value>minutes</value>
+  </data>
+  <data name="ApplyButton" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="DisabledText" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="MinuteText" xml:space="preserve">
+    <value>minute</value>
+  </data>
+  <data name="ActiveModsAddModButtonText" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="SettingsWindowModioGroupboxApiAddressTextblock" xml:space="preserve">
+    <value>API address</value>
+  </data>
+  <data name="SettingsWindowPlaylistsGroupboxNewPresetsAsPlaylists" xml:space="preserve">
+    <value>Save new presets as playlists</value>
+  </data>
+  <data name="SettingsWindowPlaylistsGroupboxLoadGamePlaylists" xml:space="preserve">
+    <value>Load game playlists as presets</value>
+  </data>
+  <data name="SettingsWindowPlaylistsGroupboxKeepPlaylistsSynced" xml:space="preserve">
+    <value>Keep the playlists synced with their associated preset</value>
   </data>
 </root>

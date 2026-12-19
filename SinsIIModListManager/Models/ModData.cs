@@ -8,6 +8,16 @@ namespace SinsIIModListManager.Models
     public class ModData
     {
         /// <summary>
+        /// Gets the type.
+        /// </summary>
+        public int Type { get; set; }
+
+        /// <summary>
+        /// Mod version.
+        /// </summary>
+        public string? Version { get; set; }
+
+        /// <summary>
         /// Mod unique identifier.
         /// </summary>
         public int ModId { get; init; }
@@ -34,6 +44,7 @@ namespace SinsIIModListManager.Models
         /// <param name="fromGame">Whether the data of the mod comes from game files.</param>
         public ModData(JsonElement modData, bool fromGame = true)
         {
+            Type = 1;
             if (fromGame)
             {
                 JsonElement profileElement = modData.GetProperty("Profile");
@@ -41,6 +52,7 @@ namespace SinsIIModListManager.Models
                 ModName = profileElement.GetProperty("name").GetString();
                 ModPath = modData.GetProperty("PathOnDisk").GetString()?.Replace('/', '\\');
                 ModLogoUrl = profileElement.GetProperty("logo").GetProperty("thumb_640x360").GetString();
+                Version = profileElement.GetProperty("modfile").GetProperty("version").GetString();
             }
             else
             {
@@ -48,6 +60,7 @@ namespace SinsIIModListManager.Models
                 ModName = modData.GetProperty("ModName").GetString();
                 ModPath = modData.GetProperty("ModPath").GetString()?.Replace('/', '\\');
                 ModLogoUrl = modData.GetProperty("ModLogoUrl").GetString();
+                Version = modData.GetProperty("Version").GetString();
             }
         }
 

@@ -49,7 +49,12 @@
                 </MenuItem>
                 <MenuItem Header="{x:Static resources:Resources.MainMenuPresetCreateFromActive}" Command="{Binding CreatePresetFromActiveModsCommand}"/>
                 <MenuItem Header="{x:Static resources:Resources.MainMenuPresetMergePresets}" Command="{Binding MergePresetsCommand}"/>
+                <MenuItem Header="{x:Static resources:Resources.MainMenuPresetCreatePlaylist}">
+                    <MenuItem Header="{x:Static resources:Resources.MainMenuPresetPlaylistCreateFromActivePreset}"/>
+                    <MenuItem Header="{x:Static resources:Resources.MainMenuPresetExportPresetSelectPreset}"/>
+                </MenuItem>
             </MenuItem>
+            <MenuItem Header="{x:Static resources:Resources.MainMenuSettings}" FontSize="16" Command="{Binding ShowSettingsCommand}"/>
         </Menu>
         <DockPanel Height="30" VerticalAlignment="Top" Margin="0,25,0,0" >
             <Image Source="pack://application:,,,/Images/SearchIcon.png" DockPanel.Dock="Left" HorizontalAlignment="Right" Width="30" />

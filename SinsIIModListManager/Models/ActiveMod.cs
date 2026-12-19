@@ -30,12 +30,13 @@ namespace SinsIIModListManager.Models
         /// </summary>
         /// <param name="id">Mod id.</param>
         /// <param name="displayName">Mod display name.</param>
-        public ActiveMod(int id, string displayName)
+        /// <param name="version">Mod version.</param>
+        public ActiveMod(int id, string displayName, string version)
         {
             Type = 1;
             Id = id;
             DisplayName = displayName;
-            DisplayVersion = "1.0";
+            DisplayVersion = version;
         }
     }
 }

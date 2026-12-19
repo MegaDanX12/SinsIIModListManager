@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using SinsIIModListManager.Messages;
 using SinsIIModListManager.Models;
 using System.Collections.ObjectModel;
+using System.Windows;
 
 namespace SinsIIModListManager.ViewModels
 {
@@ -56,8 +57,17 @@ namespace SinsIIModListManager.ViewModels
         [RelayCommand]
         private void PresetSelectionConfirm()
         {
-            CloseWindowMessage message = new(true);
-            _ = Messenger.Send(message);
+            GetViewmodelInstanceMessage mainVMInstanceMessage = new();
+            MainViewmodel mainVm = (MainViewmodel)Utils.CrossViewmodelMessenger.Send(mainVMInstanceMessage);
+            if (!mainVm.IsGameRunning)
+            {
+                CloseWindowMessage message = new(true);
+                _ = Messenger.Send(message);
+            }
+            else 
+            {
+                _ = MessageBox.Show(Resources.Resources.GameRunningWarningMessageBoxText, Resources.Resources.GameRunningWarningMessageBoxTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
         }
     }
 }

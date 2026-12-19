@@ -532,8 +532,7 @@ namespace SinsIIModListManager.ViewModels
         /// Reads the game settings file to retrieve the mods path.
         /// </summary>
         /// <param name="sins2AppDataPath">Path to app data folder.</param>
-        /// <param name="changed">Whether this method is executed when the file has changed.</param>
-        private void ReadSettingsFile(string sins2AppDataPath, bool changed = false)
+        private void ReadSettingsFile(string sins2AppDataPath)
         {
             Log.Debug("Parsing settings file...");
             using FileStream settingsJsonStream = new(_settingsFilePath!, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
@@ -543,36 +542,20 @@ namespace SinsIIModListManager.ViewModels
             {
                 string baseModPath = Regex.Unescape(property.GetString()!)!;
                 Log.Debug($"Base mod path found: {baseModPath}");
-                string modsPath = Path.Combine(baseModPath, "modio\\5762");
-                if (!changed)
-                {
-                    _modsPath = modsPath;
-                    Log.Debug($"Full mods path: {_modsPath}");
-                }
-                else
-                {
-                    if (_modsPath != modsPath)
-                    {
-                        _modsPath = modsPath;
-                        Log.Debug($"Full mods path: {_modsPath}");
-                    }
-                }
+                _modsPath = Path.Combine(baseModPath, "modio\\5762");
+                Log.Debug($"Full mods path: {_modsPath}");
             }
             else
             {
-                if (!changed)
-                {
-                    _modsPath = Path.Combine(sins2AppDataPath, "mods\\modio\\5762");
-                    Log.Debug($"Setting not found, using default path: {_modsPath}");
-                }
+                _modsPath = Path.Combine(sins2AppDataPath, "mods\\modio\\5762");
+                Log.Debug($"Setting not found, using default path: {_modsPath}");
             }
         }
 
         /// <summary>
         /// Reads the state file to retrieve the available mods.
         /// </summary>
-        /// <param name="changed">Whether this method is executed when the file has changed.</param>
-        private void ReadStateFile(bool changed = false)
+        private void ReadStateFile()
         {
             Log.Debug("Parsing state file...");
             using FileStream stateJsonStream = new(_availableModsFilePath!, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
@@ -583,66 +566,30 @@ namespace SinsIIModListManager.ViewModels
             {
                 modData = new(mod);
                 mods.Add(modData);
-                if (!changed)
-                {
-                    AvailableModsSearch.Add(modData);
-                }
+                AvailableModsSearch.Add(modData);
             }
-            if (changed)
-            {
-                if (!mods.SequenceEqual(AvailableMods))
-                {
-                    AvailableMods = mods.AsReadOnly();
-                    AvailableModsSearch = [with(AvailableMods)];
-                    Log.Debug($"Currently available mods: [{string.Join(", ", AvailableMods.Select(mod => mod.ModName))}]");
-                    Log.Information($"Available mods list retrieved, number of elements: {AvailableMods.Count}");
-                }
-            }
-            else
-            {
-                AvailableMods = mods.AsReadOnly();
-                Log.Debug($"Currently available mods: [{string.Join(", ", AvailableMods.Select(mod => mod.ModName))}]");
-                Log.Information($"Available mods list retrieved, number of elements: {AvailableMods.Count}");
-            }
+            AvailableMods = mods.AsReadOnly();
+            Log.Debug($"Currently available mods: [{string.Join(", ", AvailableMods.Select(mod => mod.ModName))}]");
+            Log.Information($"Available mods list retrieved, number of elements: {AvailableMods.Count}");
         }
 
         /// <summary>
         /// Reads the enabled mods file.
         /// </summary>
-        /// <param name="changed">Whether this method is executed when the file has changed.</param>
-        private void ReadEnabledModsFile(bool changed = false)
+        private void ReadEnabledModsFile()
         {
             ModData modData;
             Log.Debug("Parsing enabled mods file...");
             using FileStream enabledModsStream = new(_enabledModsFilePath!, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             using JsonDocument enabledModsJson = JsonDocument.Parse(enabledModsStream);
-            if (!changed)
+            foreach (JsonElement mod in enabledModsJson.RootElement.GetProperty("enabled_mods").EnumerateArray())
             {
-                foreach (JsonElement mod in enabledModsJson.RootElement.GetProperty("enabled_mods").EnumerateArray())
-                {
-                    modData = AvailableMods.First(modData => modData.ModId == mod.GetProperty("id").GetInt32());
-                    ActiveMods.Add(modData);
-                    ActiveModsSearch.Add(modData);
-                }
-                Log.Debug($"Currently active mods: [{string.Join(", ", ActiveMods.Select(mod => mod.ModName))}]");
-                Log.Information($"Enabled mods list retrieved, number of elements: {ActiveMods.Count}");
+                modData = AvailableMods.First(modData => modData.ModId == mod.GetProperty("id").GetInt32());
+                ActiveMods.Add(modData);
+                ActiveModsSearch.Add(modData);
             }
-            else
-            {
-                List<ModData> enabledMods = [];
-                foreach (JsonElement mod in enabledModsJson.RootElement.GetProperty("enabled_mods").EnumerateArray())
-                {
-                    modData = AvailableMods.First(modData => modData.ModId == mod.GetProperty("id").GetInt32());
-                    enabledMods.Add(modData);
-                }
-                if (!enabledMods.SequenceEqual(ActiveMods))
-                {
-                    ActiveMods = [with(enabledMods)];
-                    ActiveModsSearch = [with(ActiveMods)];
-                    Log.Debug($"Currently active mods: [{string.Join(", ", ActiveMods.Select(mod => mod.ModName))}]");
-                    Log.Information($"Enabled mods list retrieved, number of elements: {ActiveMods.Count}");
-                }
-            }
+            Log.Debug($"Currently active mods: [{string.Join(", ", ActiveMods.Select(mod => mod.ModName))}]");
+            Log.Information($"Enabled mods list retrieved, number of elements: {ActiveMods.Count}");
         }
         #endregion
 
@@ -985,7 +932,7 @@ namespace SinsIIModListManager.ViewModels
                         List<ActiveMod> activeMods = [];
                         foreach (ModData mod in ActiveMods)
                         {
-                            activeMods.Add(new ActiveMod(mod.ModId, mod.ModName!));
+                            activeMods.Add(new ActiveMod(mod.ModId, mod.ModName!, mod.Version!));
                         }
                         ActiveModsMetadata metadata = new(activeMods);
                         using FileStream jsonFileStream = new(Path.Combine(enabledModsFilePath, ".enabled_mods"), FileMode.Create, FileAccess.Write, FileShare.None);
@@ -1030,7 +977,7 @@ namespace SinsIIModListManager.ViewModels
             }
             else
             {
-
+                _ = MessageBox.Show(Resources.Resources.GameRunningWarningMessageBoxText, Resources.Resources.GameRunningWarningMessageBoxTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
         #region Add\remove\load preset methods
@@ -1658,6 +1605,19 @@ namespace SinsIIModListManager.ViewModels
             }
         }
         #endregion
+        /// <summary>
+        /// Shows settings window.
+        /// </summary>
+        [RelayCommand]
+        private void ShowSettings()
+        {
+            OpenWindowMessage openWindowMessage = new(typeof(SettingsWindow));
+            OpenWindowResult result = Messenger.Send(openWindowMessage);
+            if (result.Result is true)
+            {
+                
+            }
+        }
         /// <summary>
         /// Handles final actions before application close.
         /// </summary>
