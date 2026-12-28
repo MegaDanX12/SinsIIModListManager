@@ -11,6 +11,8 @@ This app allows to:
 
 All changes made (and saved) with this app will already be applied when the game is started.
 
+Currently download and update of mods is not possible.
+
 ## Presets
 
 This app, also, can create mod presets which allow changing the active mods in a faster way.
