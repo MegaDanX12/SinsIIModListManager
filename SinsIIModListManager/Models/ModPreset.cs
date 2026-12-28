@@ -1,7 +1,9 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
+using SinsIIModListManager.Messages;
 using System.Collections.ObjectModel;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CommunityToolkit.Mvvm.Messaging;
 
 namespace SinsIIModListManager.Models
 {
@@ -31,13 +33,47 @@ namespace SinsIIModListManager.Models
         public bool PresetModSearching { get; set; }
 
         /// <summary>
+        /// Playlist associated with this preset.
+        /// </summary>
+        public string? AssociatedPlaylist { get; set; }
+
+        /// <summary>
+        /// Initializes a new instance of <see cref="ModPreset"/>.
+        /// </summary>
+        /// <param name="associatedPlaylist">Associated playlist.</param>
+        /// <param name="availableMods">List of available mods.</param>
+        public ModPreset(Playlist associatedPlaylist, ReadOnlyCollection<ModData> availableMods)
+        {
+            PresetName = associatedPlaylist.PlaylistName!;
+            AssociatedPlaylist = associatedPlaylist.PlaylistName;
+            foreach (ActiveMod mod in associatedPlaylist.Mods!)
+            {
+                PresetMods.Add(availableMods.First(modData => modData.ModId == mod.Id));
+            }
+            PresetModsSearch = [with(PresetMods)];
+        }
+
+        /// <summary>
         /// Initializes a new instance of <see cref="ModPreset"/>.
         /// </summary>
         /// <param name="name">Preset name.</param>
-        public ModPreset(string name)
+        /// <param name="associatedPlaylist">Associated playlist.</param>
+        public ModPreset(string name, Playlist? associatedPlaylist = null)
         {
             PresetModsSearch = [];
             PresetName = name;
+            AssociatedPlaylist = associatedPlaylist?.PlaylistName;
+            if (associatedPlaylist is not null)
+            {
+                GetModMessage message;
+                foreach (ActiveMod mod in associatedPlaylist.Mods!)
+                {
+                    message = new(mod.Id);
+                    ModData associatedMod = (ModData)Utils.CrossViewmodelMessenger.Send(message);
+                    PresetMods.Add(new(mod, associatedMod.ModPath!, associatedMod.ModLogoUrl!));
+                }
+                PresetModsSearch = [with(PresetMods)];
+            }
         }
 
         /// <summary>
@@ -50,6 +86,7 @@ namespace SinsIIModListManager.Models
             PresetName = originalPreset.PresetName;
             PresetMods = [with(originalPreset.PresetMods)];
             PresetModsSearch = [with(PresetMods)];
+            AssociatedPlaylist = originalPreset.AssociatedPlaylist;
         }
 
         /// <summary>
@@ -65,6 +102,7 @@ namespace SinsIIModListManager.Models
                 PresetMods.Add(new(modDescriptor, false));
             }
             PresetModsSearch = [with(PresetMods)];
+            AssociatedPlaylist = presetDescriptor.GetProperty("AssociatedPlaylist").GetString();
         }
 
         /// <summary>

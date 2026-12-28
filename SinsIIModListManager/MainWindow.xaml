@@ -10,7 +10,7 @@
         xmlns:resources="clr-namespace:SinsIIModListManager.Resources"
         xmlns:converters="clr-namespace:SinsIIModListManager.Converters"
         mc:Ignorable="d"
-        Title="Sins II Mod List Manager" SizeToContent="WidthAndHeight">
+        Title="Sins II Mod List Manager" SizeToContent="WidthAndHeight" WindowStartupLocation="CenterScreen">
     <Window.DataContext>
         <viewmodel:MainViewmodel/>
     </Window.DataContext>
@@ -49,9 +49,24 @@
                 </MenuItem>
                 <MenuItem Header="{x:Static resources:Resources.MainMenuPresetCreateFromActive}" Command="{Binding CreatePresetFromActiveModsCommand}"/>
                 <MenuItem Header="{x:Static resources:Resources.MainMenuPresetMergePresets}" Command="{Binding MergePresetsCommand}"/>
-                <MenuItem Header="{x:Static resources:Resources.MainMenuPresetCreatePlaylist}">
-                    <MenuItem Header="{x:Static resources:Resources.MainMenuPresetPlaylistCreateFromActivePreset}"/>
-                    <MenuItem Header="{x:Static resources:Resources.MainMenuPresetExportPresetSelectPreset}"/>
+            </MenuItem>
+            <MenuItem Header="Playlist" FontSize="16">
+                <MenuItem Command="{Binding CreatePlaylistFromActivePresetCommand}" Header="{x:Static resources:Resources.MainMenuPlaylistsCreateFromActivePreset}"/>
+                <MenuItem IsEnabled="{Binding Playlists.Count}" ItemsSource="{Binding Playlists}" DisplayMemberPath="PlaylistName" Header="{x:Static resources:Resources.MainMenuPlaylistsLoadPlaylist}">
+                    <MenuItem.ItemContainerStyle>
+                        <Style TargetType="MenuItem">
+                            <Setter Property="Command" Value="{Binding ElementName=MainApplicationWindow, Path=DataContext.LoadPlaylistAsPresetCommand}"/>
+                            <Setter Property="CommandParameter" Value="{Binding}"/>
+                        </Style>
+                    </MenuItem.ItemContainerStyle>
+                </MenuItem>
+                <MenuItem IsEnabled="{Binding Presets.Count}" ItemsSource="{Binding Presets}" DisplayMemberPath="PresetName" Header="{x:Static resources:Resources.MainMenuPlaylistsConvertToPlaylist}">
+                    <MenuItem.ItemContainerStyle>
+                        <Style TargetType="MenuItem">
+                            <Setter Property="Command" Value="{Binding ElementName=MainApplicationWindow, Path=DataContext.ConvertPresetToPlaylistCommand}"/>
+                            <Setter Property="CommandParameter" Value="{Binding}"/>
+                        </Style>
+                    </MenuItem.ItemContainerStyle>
                 </MenuItem>
             </MenuItem>
             <MenuItem Header="{x:Static resources:Resources.MainMenuSettings}" FontSize="16" Command="{Binding ShowSettingsCommand}"/>
@@ -215,6 +230,8 @@
                     <Button Command="{Binding SaveChangesCommand}" CommandParameter="preset" IsEnabled="{Binding IsPresetChanged}" Content="{x:Static resources:Resources.ActiveModsSaveChangesButtonText}" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" VerticalAlignment="Bottom" FontSize="18" MinWidth="75" MinHeight="25" HorizontalAlignment="Center" Margin="0,10,0,10"/>
                     <Button Command="{Binding MoveModCommand}" CommandParameter="presetUp" IsEnabled="{Binding ElementName=ModPresetListView, Path=SelectedItems.Count, Converter={StaticResource ButtonEnabledConverter}, ConverterParameter=movePreset, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsMoveUpButtonText}" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="10,0,10,35" FontSize="18" MinWidth="75" MinHeight="25"/>
                     <Button Command="{Binding MoveModCommand}" CommandParameter="presetDown" IsEnabled="{Binding ElementName=ModPresetListView, Path=SelectedItems.Count, Converter={StaticResource ButtonEnabledConverter}, ConverterParameter=movePreset, Mode=OneWay}" Content="{x:Static resources:Resources.ActiveModsMoveDownButtonText}" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Margin="10,35,10,0" FontSize="18" MinWidth="75" MinHeight="25"/>
+                    <TextBlock HorizontalAlignment="Center" Margin="0,84,0,0" TextWrapping="Wrap" Text="{x:Static resources:Resources.MainWIndowPresetTabAssociatedPlaylistTextblock}" VerticalAlignment="Top"/>
+                    <TextBlock HorizontalAlignment="Center" Margin="0,102,0,0" TextWrapping="Wrap" Text="{Binding ActiveModPreset.AssociatedPlaylist, TargetNullValue={x:Static resources:Resources.NoAssociatedPlaylistText}}" VerticalAlignment="Top"/>
                 </Grid>
             </TabItem>
         </TabControl>

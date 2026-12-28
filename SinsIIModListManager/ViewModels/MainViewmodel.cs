@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Management.Infrastructure;
 using Microsoft.Win32;
 using Serilog;
+using SinsIIModListManager.AppSettings;
 using SinsIIModListManager.MessageResults;
 using SinsIIModListManager.Messages;
 using SinsIIModListManager.Models;
@@ -64,6 +65,7 @@ namespace SinsIIModListManager.ViewModels
         /// Selected mod preset.
         /// </summary>
         [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(CreatePlaylistFromActivePresetCommand))]
         public partial ModPreset? ActiveModPreset { get; set; }
 
         /// <summary>
@@ -142,6 +144,31 @@ namespace SinsIIModListManager.ViewModels
         private IDisposable? _wmiSubscription;
 
         /// <summary>
+        /// App settings.
+        /// </summary>
+        private Settings _appSettings;
+
+        /// <summary>
+        /// Timer for automatic save operation for active mods list.
+        /// </summary>
+        private System.Timers.Timer? _activeModsSaveTimer;
+
+        /// <summary>
+        /// Timer for automatic save operation for preset mods list.
+        /// </summary>
+        private System.Timers.Timer? _presetModsSaveTimer;
+
+        /// <summary>
+        /// Game playlists.
+        /// </summary>
+        public ObservableCollection<Playlist> Playlists { get; private set; } = [];
+
+        /// <summary>
+        /// Indicates whether the preset is being updated.
+        /// </summary>
+        private bool _presetUpdate;
+
+        /// <summary>
         /// Initializes a new instance of <see cref="MainViewmodel"/>.
         /// </summary>
         public MainViewmodel() : base()
@@ -155,13 +182,23 @@ namespace SinsIIModListManager.ViewModels
                 .CreateLogger();
             Log.Information($"Sins II Mod List Manager v{Assembly.GetExecutingAssembly().GetName().Version!}");
             Log.Information("Initializing application...");
+            ReadAppSettingsFile();
             Log.Information("Looking for game installation...");
             if (FindGame())
             {
                 InitializationSuccess = Initialize();
                 if (InitializationSuccess)
                 {
-                    Log.Information("Application initialized successfully");
+                    if (_presetUpdate)
+                    {
+                        SaveChanges("presetAdd");
+                        _presetUpdate = false;
+                    }
+                    Log.Debug("Application was successfully initialized");
+                }
+                else
+                {
+                    Log.Fatal("Initialization failed");
                 }
             }
             else
@@ -183,7 +220,19 @@ namespace SinsIIModListManager.ViewModels
                         {
                             Log.Debug("Game executable found, initializing application...");
                             InitializationSuccess = Initialize();
-                            Log.Debug("Application was successfully initialized");
+                            if (InitializationSuccess)
+                            {
+                                if (_presetUpdate)
+                                {
+                                    SaveChanges("presetAdd");
+                                    _presetUpdate = false;
+                                }
+                                Log.Debug("Application was successfully initialized");
+                            }
+                            else
+                            {
+                                Log.Fatal("Initialization failed");
+                            }
                         }
                         else
                         {
@@ -204,13 +253,22 @@ namespace SinsIIModListManager.ViewModels
                     InitializationSuccess = false;
                 }
             }
+            Utils.CrossViewmodelMessenger.Register<MainViewmodel, GetReadonlyPresets>(this, (_, message)
+                => message.Reply(Presets.AsReadOnly()));
+            Log.Debug($"Registered {nameof(MainViewmodel)} as recipient of message {nameof(GetReadonlyPresets)} on the messenger {nameof(Utils.CrossViewmodelMessenger)} in class {nameof(Utils)}");
+            Utils.CrossViewmodelMessenger.Register<MainViewmodel, GetViewmodelInstanceMessage>(this, (_, message) =>
+            {
+                if (message.ViewmodelType == typeof(MainViewmodel))
+                {
+                    message.Reply(GetInstance());
+                }
+            });
+            Log.Debug($"Registered {nameof(MainViewmodel)} as recipient of message {nameof(GetViewmodelInstanceMessage)} on the messenger {nameof(Utils.CrossViewmodelMessenger)} in class {nameof(Utils)}");
+            Utils.CrossViewmodelMessenger.Register<MainViewmodel, GetModMessage>(this, (_, message)
+                => message.Reply(AvailableMods.FirstOrDefault(mod => mod.ModId == message.ModId)!));
+            Log.Debug($"Registered {nameof(MainViewmodel)} as recipient of message {nameof(GetModMessage)} on the messenger {nameof(Utils.CrossViewmodelMessenger)} in class {nameof(Utils)}");
             if (InitializationSuccess)
             {
-                Utils.CrossViewmodelMessenger.Register<MainViewmodel, GetReadonlyPresets>(this, (_, message)
-                => message.Reply(Presets.AsReadOnly()));
-                Log.Debug($"Registered {nameof(MainViewmodel)} as recipient of message {nameof(GetReadonlyPresets)} on the messenger {nameof(Utils.CrossViewmodelMessenger)} in class {nameof(Utils)}");
-                Utils.CrossViewmodelMessenger.Register<MainViewmodel, GetViewmodelInstanceMessage>(this, (_, message) => message.Reply(GetInstance()));
-                Log.Debug($"Registered {nameof(MainViewmodel)} as recipient of message {nameof(GetViewmodelInstanceMessage)} on the messenger {nameof(Utils.CrossViewmodelMessenger)} in class {nameof(Utils)}");
                 Log.Debug("Detecting if game is running...");
                 if (Process.GetProcessesByName("sins2").Length is not 0)
                 {
@@ -222,6 +280,56 @@ namespace SinsIIModListManager.ViewModels
                     Log.Debug("Game is not running");
                 }
                 SubscribeToProcessEvents();
+                if (_appSettings!.ActiveModsSaveSettings.SaveAfterMinutes > 0)
+                {
+                    _activeModsSaveTimer = new(TimeSpan.FromMinutes(_appSettings!.ActiveModsSaveSettings.SaveAfterMinutes))
+                    {
+                        AutoReset = false
+                    };
+                    _activeModsSaveTimer.Elapsed += ActiveModsSaveTimer_Elapsed;
+                    Log.Debug("Active mods save timer ready");
+                }
+                if (_appSettings!.PresetModsSaveSettings.SaveAfterMinutes > 0)
+                {
+                    _presetModsSaveTimer = new(TimeSpan.FromMinutes(_appSettings!.PresetModsSaveSettings.SaveAfterMinutes))
+                    {
+                        AutoReset = false
+                    };
+                    _presetModsSaveTimer.Elapsed += PresetModsSaveTimer_Elapsed;
+                    Log.Debug("Preset save timer ready");
+                }
+            }
+        }
+
+        private void ActiveModsSaveTimer_Elapsed(object? sender, System.Timers.ElapsedEventArgs e)
+        {
+            SaveChanges("activeModsAutosave");
+        }
+
+        private void PresetModsSaveTimer_Elapsed(object? sender, System.Timers.ElapsedEventArgs e)
+        {
+            SaveChanges("presetAutosave");
+        }
+
+        /// <summary>
+        /// Read the app settings file.
+        /// </summary>
+        private void ReadAppSettingsFile()
+        {
+            Log.Information("Loading app settings...");
+            string settingsFilePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings.json");
+            if (File.Exists(settingsFilePath))
+            {
+                Log.Debug("App settings file found");
+                using FileStream settingsJsonStream = new(settingsFilePath, FileMode.Open, FileAccess.Read, FileShare.None);
+                Log.Debug("Settings file opened");
+                _appSettings = JsonSerializer.Deserialize<Settings>(settingsJsonStream)!;
+                Log.Information("Settings loaded");
+            }
+            else
+            {
+                _appSettings = new();
+                Log.Information("Settings file not found, loaded default settings");
             }
         }
 
@@ -262,19 +370,96 @@ namespace SinsIIModListManager.ViewModels
                                     try
                                     {
                                         ReadEnabledModsFile();
+                                        Log.Information("Loading playlist...");
+                                        string playlistsFilePath = Path.Combine(sins2AppDataPath, @"settings\mod_playlists.json");
+                                        if (File.Exists(playlistsFilePath))
+                                        {
+                                            Log.Debug($"Playlists file found: {Path.GetDirectoryName(playlistsFilePath)}");
+                                            try
+                                            {
+                                                Log.Debug("Parsing playlists file...");
+                                                using FileStream playlistFileStream = new(playlistsFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                                                PlaylistsMetadata playlistsData = JsonSerializer.Deserialize<PlaylistsMetadata>(playlistFileStream)!;
+                                                Playlists = [with(playlistsData.Playlists!)];
+                                                Log.Debug($"Playlists found: [{string.Join(", ", Playlists.Select(playlist => playlist.PlaylistName))}]");
+                                                Log.Information($"Playlists loaded, number of elements: {Playlists.Count}");
+                                            }
+                                            catch (Exception ex)
+                                            {
+                                                Log.Fatal("Failed to initialize application: could not read playlists data");
+                                                Log.Fatal($"Exception stacktrace: {ex.StackTrace}");
+                                                _ = MessageBox.Show(Resources.Resources.InitializationFailureErrorMessageText
+                                                    + Resources.Resources.PlaylistsDataReadErrorMessage + ex.Message,
+                                                    Resources.Resources.InitializationFailureErrorMessageTitle,
+                                                    MessageBoxButton.OK, MessageBoxImage.Error);
+                                                return false;
+                                            }
+                                        }
+                                        else
+                                        {
+                                            Log.Warning("No playlists found");
+                                        }
                                         Log.Information("Loading presets...");
                                         string presetFolderPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "preset");
                                         if (Directory.Exists(presetFolderPath) && File.Exists(presetFolderPath + "\\presets.json"))
                                         {
-                                            Log.Debug($"Preset file found: {presetFolderPath}");
-                                            Log.Debug("Parsing presets file...");
-                                            using FileStream presetJsonStream = new(Path.Combine(presetFolderPath, "presets.json"), FileMode.Open, FileAccess.Read, FileShare.None);
-                                            Presets = JsonSerializer.Deserialize<ObservableCollection<ModPreset>>(presetJsonStream)!;
-                                            Log.Debug($"Presets found: [{string.Join(", ", Presets.Select(preset => preset.PresetName))}]");
-                                            Log.Information($"Presets loaded, number of elements: {Presets.Count}");
-                                            foreach (ModPreset preset in Presets)
+                                            try
                                             {
-                                                preset.PresetModsSearch = [with(preset.PresetMods)];
+                                                Log.Debug($"Preset file found: {presetFolderPath}");
+                                                Log.Debug("Parsing presets file...");
+                                                using FileStream presetJsonStream = new(Path.Combine(presetFolderPath, "presets.json"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                                                Presets = JsonSerializer.Deserialize<ObservableCollection<ModPreset>>(presetJsonStream)!;
+                                                Log.Debug($"Presets found: [{string.Join(", ", Presets.Select(preset => preset.PresetName))}]");
+                                                Log.Information($"Presets loaded, number of elements: {Presets.Count}");
+                                                List<Tuple<string, string>> associationsError = [];
+                                                foreach (ModPreset preset in Presets)
+                                                {
+                                                    preset.PresetModsSearch = [with(preset.PresetMods)];
+                                                    if (preset.AssociatedPlaylist is not null &&
+                                                        !Playlists.Any(playlist => playlist.PlaylistName == preset.AssociatedPlaylist))
+                                                    {
+                                                        associationsError.Add(new(preset.PresetName, preset.AssociatedPlaylist));
+                                                        preset.AssociatedPlaylist = null;
+                                                    }
+                                                }
+                                                if (associationsError.Count > 0)
+                                                {
+                                                    _presetUpdate = true;
+                                                    StringBuilder builder = new();
+                                                    for (int i = 0; i < associationsError.Count; i++)
+                                                    {
+                                                        builder.Append($"{associationsError[i].Item1} => {associationsError[i].Item2}");
+                                                        if (i < associationsError.Count - 1)
+                                                        {
+                                                            builder.Append(", ");
+                                                        }
+                                                    }
+                                                    Log.Warning($"The following presets are associated with a playlist that no longer exists: {builder}");
+                                                }
+                                                if (_appSettings.PlaylistsSettings.LoadPlaylistsAsPresets)
+                                                {
+                                                    ModPreset? preset;
+                                                    foreach (Playlist playlist in Playlists)
+                                                    {
+                                                        preset = Presets.FirstOrDefault(preset => !string.IsNullOrWhiteSpace(preset.AssociatedPlaylist) && preset.AssociatedPlaylist == playlist.PlaylistName);
+                                                        if (preset is null)
+                                                        {
+                                                            preset = new(playlist, AvailableMods);
+                                                            Presets.Add(preset);
+                                                            _presetUpdate = true;
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            catch (Exception ex)
+                                            {
+                                                Log.Fatal("Failed to initialize application: could not read presets data");
+                                                Log.Fatal($"Exception stacktrace: {ex.StackTrace}");
+                                                _ = MessageBox.Show(Resources.Resources.InitializationFailureErrorMessageText
+                                                    + Resources.Resources.PresetDataReadFailureErrorMessage + ex.Message,
+                                                    Resources.Resources.InitializationFailureErrorMessageTitle,
+                                                    MessageBoxButton.OK, MessageBoxImage.Error);
+                                                return false;
                                             }
                                         }
                                         else
@@ -656,6 +841,14 @@ namespace SinsIIModListManager.ViewModels
                         scrollMessage = new(Utils.MoveTarget.Up, ActiveMods[selectedModIndex - 1]);
                         Messenger.Send(scrollMessage);
                         Log.Information("Mod moved one spot up");
+                        if (_appSettings!.ActiveModsSaveSettings.SaveOnEvents.HasFlag(Settings.SaveEvents.MoveMod))
+                        {
+                            SaveChanges("activeModsSaveOnEvent");
+                        }
+                        else
+                        {
+                            _activeModsSaveTimer?.Start();
+                        }
                     }
                 }
                 else if (target is "down")
@@ -674,6 +867,14 @@ namespace SinsIIModListManager.ViewModels
                         scrollMessage = new(Utils.MoveTarget.Down, ActiveMods[selectedModIndex + 1]);
                         Messenger.Send(scrollMessage);
                         Log.Information("Mod moved one spot down");
+                        if (_appSettings!.ActiveModsSaveSettings.SaveOnEvents.HasFlag(Settings.SaveEvents.MoveMod))
+                        {
+                            SaveChanges("activeModsSaveOnEvent");
+                        }
+                        else
+                        {
+                            _activeModsSaveTimer?.Start();
+                        }
                     }
                 }
                 else if (target is "presetUp")
@@ -687,11 +888,28 @@ namespace SinsIIModListManager.ViewModels
                         ActiveModPreset!.PresetMods.Move(selectedModIndex, selectedModIndex - 1);
                         ActiveModPreset!.PresetModsSearch.Move(selectedModIndex, selectedModIndex - 1);
                         Log.Debug($"Mod {modName} moved to index {selectedModIndex - 1}");
+                        if (_appSettings.PlaylistsSettings.SyncPlaylistsWithAssociatedPreset && !string.IsNullOrWhiteSpace(ActiveModPreset!.AssociatedPlaylist))
+                        {
+                            Playlist? associatedPlaylist = Playlists.FirstOrDefault(playlist => playlist.PlaylistName == ActiveModPreset!.AssociatedPlaylist);
+                            if (associatedPlaylist is not null)
+                            {
+                                associatedPlaylist.Mods.MoveUp(selectedModIndex);
+                                SaveChanges("playlist");
+                            }
+                        }
                         IsPresetChanged = true;
                         Log.Debug("Sending scroll message...");
                         scrollMessage = new(Utils.MoveTarget.Preset, ActiveModPreset.PresetMods[selectedModIndex - 1]);
                         Messenger.Send(scrollMessage);
                         Log.Information("Mod moved one spot up");
+                        if (_appSettings!.PresetModsSaveSettings.SaveOnEvents.HasFlag(Settings.SaveEvents.MoveMod))
+                        {
+                            SaveChanges("presetSaveOnEvent");
+                        }
+                        else
+                        {
+                            _presetModsSaveTimer?.Start();
+                        }
                     }
                 }
                 else if (target is "presetDown")
@@ -705,11 +923,28 @@ namespace SinsIIModListManager.ViewModels
                         ActiveModPreset!.PresetMods.Move(selectedModIndex, selectedModIndex + 1);
                         ActiveModPreset!.PresetModsSearch.Move(selectedModIndex, selectedModIndex + 1);
                         Log.Debug($"Mod {modName} moved to index {selectedModIndex - 1}");
+                        if (_appSettings.PlaylistsSettings.SyncPlaylistsWithAssociatedPreset && !string.IsNullOrWhiteSpace(ActiveModPreset!.AssociatedPlaylist))
+                        {
+                            Playlist? associatedPlaylist = Playlists.FirstOrDefault(playlist => playlist.PlaylistName == ActiveModPreset!.AssociatedPlaylist);
+                            if (associatedPlaylist is not null)
+                            {
+                                associatedPlaylist.Mods.MoveDown(selectedModIndex);
+                                SaveChanges("playlist");
+                            }
+                        }
                         IsPresetChanged = true;
                         Log.Debug("Sending scroll message...");
                         scrollMessage = new(Utils.MoveTarget.Preset, ActiveModPreset.PresetMods[selectedModIndex + 1]);
                         Messenger.Send(scrollMessage);
                         Log.Information("Mod movedone spot down");
+                        if (_appSettings!.PresetModsSaveSettings.SaveOnEvents.HasFlag(Settings.SaveEvents.MoveMod))
+                        {
+                            SaveChanges("presetSaveOnEvent");
+                        }
+                        else
+                        {
+                            _presetModsSaveTimer?.Start();
+                        }
                     }
                 }
             }
@@ -786,6 +1021,14 @@ namespace SinsIIModListManager.ViewModels
                         IsChanged = true;
                     }
                     Log.Information("Mods added");
+                    if (_appSettings!.ActiveModsSaveSettings.SaveOnEvents.HasFlag(Settings.SaveEvents.AddMod))
+                    {
+                        SaveChanges("activeModsSaveOnEvent");
+                    }
+                    else
+                    {
+                        _activeModsSaveTimer?.Start();
+                    }
                 }
                 else if (action is "presetAdd")
                 {
@@ -799,6 +1042,15 @@ namespace SinsIIModListManager.ViewModels
                             {
                                 ActiveModPreset!.PresetMods.Add(modData);
                                 ActiveModPreset!.PresetModsSearch.Add(modData);
+                                if (_appSettings.PlaylistsSettings.SyncPlaylistsWithAssociatedPreset && !string.IsNullOrWhiteSpace(ActiveModPreset!.AssociatedPlaylist))
+                                {
+                                    Playlist? associatedPlaylist = Playlists.FirstOrDefault(playlist => playlist.PlaylistName == ActiveModPreset!.AssociatedPlaylist);
+                                    if (associatedPlaylist is not null)
+                                    {
+                                        associatedPlaylist.Mods.Add(new(modData));
+                                        SaveChanges("playlist");
+                                    }
+                                }
                                 Log.Debug($"Added mod {modData.ModName}");
                             }
                             else
@@ -823,6 +1075,14 @@ namespace SinsIIModListManager.ViewModels
                             IsPresetChanged = true;
                         }
                         Log.Information("Mods added");
+                        if (_appSettings!.PresetModsSaveSettings.SaveOnEvents.HasFlag(Settings.SaveEvents.AddMod))
+                        {
+                            SaveChanges("presetSaveOnEvent");
+                        }
+                        else
+                        {
+                            _presetModsSaveTimer?.Start();
+                        }
                     }
                     else
                     {
@@ -879,6 +1139,14 @@ namespace SinsIIModListManager.ViewModels
                     }
                     IsChanged = true;
                     Log.Information("Mods removed");
+                    if (_appSettings!.ActiveModsSaveSettings.SaveOnEvents.HasFlag(Settings.SaveEvents.RemoveMod))
+                    {
+                        SaveChanges("activeModsSaveOnEvent");
+                    }
+                    else
+                    {
+                        _activeModsSaveTimer?.Start();
+                    }
                 }
                 else if (action is "presetRemove")
                 {
@@ -890,10 +1158,31 @@ namespace SinsIIModListManager.ViewModels
                         {
                             ActiveModPreset!.PresetMods.Remove(modData);
                             ActiveModPreset!.PresetModsSearch.Remove(modData);
+                            if (_appSettings.PlaylistsSettings.SyncPlaylistsWithAssociatedPreset && !string.IsNullOrWhiteSpace(ActiveModPreset!.AssociatedPlaylist))
+                            {
+                                Playlist? associatedPlaylist = Playlists.FirstOrDefault(playlist => playlist.PlaylistName == ActiveModPreset!.AssociatedPlaylist);
+                                if (associatedPlaylist is not null)
+                                {
+                                    ActiveMod? mod = associatedPlaylist.Mods.FirstOrDefault(modInfo => modInfo.Id == modData.ModId);
+                                    if (mod is not null)
+                                    {
+                                        associatedPlaylist.Mods.Remove(mod);
+                                        SaveChanges("playlist");
+                                    }
+                                }
+                            }
                             Log.Debug($"Removed mod {modData.ModName}");
                         }
                         IsPresetChanged = true;
                         Log.Information("Mods removed");
+                        if (_appSettings!.ActiveModsSaveSettings.SaveOnEvents.HasFlag(Settings.SaveEvents.RemoveMod))
+                        {
+                            SaveChanges("presetSaveOnEvent");
+                        }
+                        else
+                        {
+                            _presetModsSaveTimer?.Start();
+                        }
                     }
                     else
                     {
@@ -920,6 +1209,11 @@ namespace SinsIIModListManager.ViewModels
                 Log.Information("Saving changes...");
                 if (param is "activeMods")
                 {
+                    if (_activeModsSaveTimer is not null)
+                    {
+                        _activeModsSaveTimer.Stop();
+                        Log.Debug("Timer stopped");
+                    }
                     if (IsChanged)
                     {
                         string enabledModsFilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "sins2\\settings");
@@ -947,6 +1241,11 @@ namespace SinsIIModListManager.ViewModels
                 {
                     if (IsPresetChanged)
                     {
+                        if (_presetModsSaveTimer is not null)
+                        {
+                            _presetModsSaveTimer.Stop();
+                            Log.Debug("Timer stopped");
+                        }
                         string presetFolderPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "preset");
                         if (!Directory.Exists(presetFolderPath))
                         {
@@ -960,18 +1259,62 @@ namespace SinsIIModListManager.ViewModels
                         IsPresetChanged = false;
                     }
                 }
-                else if (param is "presetRemove" or "presetAdd")
+                else if (param is "activeModsAutosave" or "activeModsSaveOnLoad" or "activeModsSaveOnEvent")
                 {
+                    if (param is "activeModsSaveOnLoad" or "activeModsSaveOnEvent")
+                    {
+                        _activeModsSaveTimer?.Stop();
+                        Log.Debug("Timer stopped");
+                    }
+                    string enabledModsFilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "sins2\\settings");
+                    FileStream originalEnabledModsFile = new(Path.Combine(enabledModsFilePath, ".enabled_mods"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                    FileStream backupEnabledModsFile = new(Path.Combine(enabledModsFilePath, ".enabled_mods.old"), FileMode.Create, FileAccess.Write, FileShare.None);
+                    originalEnabledModsFile.CopyTo(backupEnabledModsFile);
+                    backupEnabledModsFile.Dispose();
+                    originalEnabledModsFile.Dispose();
+                    Log.Debug("Enabled mods file backed up");
+                    List<ActiveMod> activeMods = [];
+                    foreach (ModData mod in ActiveMods)
+                    {
+                        activeMods.Add(new ActiveMod(mod.ModId, mod.ModName!, mod.Version!));
+                    }
+                    ActiveModsMetadata metadata = new(activeMods);
+                    using FileStream jsonFileStream = new(Path.Combine(enabledModsFilePath, ".enabled_mods"), FileMode.Create, FileAccess.Write, FileShare.None);
+                    Log.Debug("Enabled mods file opened");
+                    JsonSerializer.Serialize(jsonFileStream, metadata);
+                    Log.Debug("Enabled mods file updated");
+                    IsChanged = false;
+                }
+                else if (param is "presetRemove" or "presetAdd" or "presetAutosave" or "presetSaveOnEvent")
+                {
+                    if (param is "presetRemove" or "presetSaveOnEvent")
+                    {
+                        _presetModsSaveTimer?.Stop();
+                        Log.Debug("Timer stopped");
+                    }
                     string presetFolderPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "preset");
                     if (!Directory.Exists(presetFolderPath))
                     {
                         _ = Directory.CreateDirectory(presetFolderPath);
                     }
-                    Log.Debug("Preset file opened");
                     using FileStream presetsFile = new(Path.Combine(presetFolderPath, "presets.json"), FileMode.Create, FileAccess.Write, FileShare.None);
+                    Log.Debug("Preset file opened");
                     JsonSerializer.Serialize(presetsFile, Presets, jsonOptions);
                     Log.Debug("Preset file updated");
                     IsPresetChanged = false;
+                }
+                else if (param is "playlist")
+                {
+                    string playlistsFilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "sins2\\settings\\mod_playlists.json");
+                    using FileStream playlistsFile = new(playlistsFilePath, FileMode.Truncate, FileAccess.Write, FileShare.None);
+                    Log.Debug("Playlists file opened");
+                    PlaylistsMetadata metadata = new()
+                    {
+                        Playlists = [.. Playlists]
+                    };
+                    JsonSerializer.Serialize(playlistsFile, metadata, jsonOptions);
+                    Log.Debug("Playlists file updated");
+
                 }
                 Log.Information("Changes saved");
             }
@@ -998,6 +1341,9 @@ namespace SinsIIModListManager.ViewModels
                         Presets.Insert(index, ActiveModPresetBackup!);
                         Presets.RemoveAt(index + 1);
                         Log.Debug("Active preset changes reverted");
+                        IsPresetChanged = false;
+                        _presetModsSaveTimer?.Stop();
+                        Log.Debug("Timer stopped");
                     }
                     else
                     {
@@ -1011,6 +1357,46 @@ namespace SinsIIModListManager.ViewModels
                     NewPresetViewmodel vm = (NewPresetViewmodel)result.Viewmodel;
                     if (!Presets.Any(preset => preset.PresetName == vm.NewPresetName))
                     {
+                        if (_appSettings!.PlaylistsSettings.NewPresetsAsPlaylists)
+                        {
+                            Playlist newPlaylist = new(vm.NewPreset!);
+                            if (!Playlists.Any(playlist => playlist.PlaylistName == vm.NewPresetName))
+                            {
+                                Playlists.Add(newPlaylist);
+                                SaveChanges("playlist");
+                                vm.NewPreset!.AssociatedPlaylist = newPlaylist.PlaylistName;
+                            }
+                            else
+                            {
+                                if (MessageBox.Show(Resources.Resources.PlaylistAlreadyExistsWarningMessage, Resources.Resources.PlaylistAlreadyExistsErrorMessageCaption, MessageBoxButton.OKCancel, MessageBoxImage.Warning) is MessageBoxResult.OK)
+                                {
+                                    OpenWindowMessage openWindowMessage = new(typeof(RenamePlaylistWindow));
+                                    OpenWindowResult result2 = Messenger.Send(openWindowMessage);
+                                    if (result2.Result is true)
+                                    {
+                                        NewPresetViewmodel addVm = (NewPresetViewmodel)result2.Viewmodel;
+                                        if (!Playlists.Any(playlist => playlist.PlaylistName == addVm.NewPresetName))
+                                        {
+                                            newPlaylist.PlaylistName = addVm.NewPresetName;
+                                            Playlists.Add(newPlaylist);
+                                            Log.Debug($"Playlist {newPlaylist.PlaylistName} added");
+                                            SaveChanges("playlist");
+                                            vm.NewPreset!.AssociatedPlaylist = newPlaylist.PlaylistName;
+                                            Log.Debug($"Playlist {newPlaylist.PlaylistName} associated with preset {vm.NewPreset!.PresetName}");
+                                        }
+                                        else
+                                        {
+                                            Log.Error($"Playlist {vm.NewPresetName} was not added: already exists");
+                                            _ = MessageBox.Show(Resources.Resources.PlaylistAlreadyExistsErrorMessageBoxText, Resources.Resources.PlaylistAlreadyExistsErrorMessageCaption, MessageBoxButton.OK, MessageBoxImage.Error);
+                                        }
+                                    }
+                                }
+                                else
+                                {
+                                    Log.Error($"Playlist {vm.NewPresetName} was not added: already exists");
+                                }
+                            }
+                        }
                         Presets.Add(vm.NewPreset!);
                         SaveChanges("presetAdd");
                         SetActivePresetMessage setPresetMessage = new();
@@ -1050,6 +1436,16 @@ namespace SinsIIModListManager.ViewModels
                     Presets.Remove(preset);
                     SaveChanges("presetRemove");
                     Log.Information("Preset removed");
+                    if (_appSettings.PlaylistsSettings.SyncPlaylistsWithAssociatedPreset && !string.IsNullOrWhiteSpace(preset.AssociatedPlaylist))
+                    {
+                        Playlist? associatedPlaylist = Playlists.FirstOrDefault(playlist => playlist.PlaylistName == preset.AssociatedPlaylist);
+                        if (associatedPlaylist is not null)
+                        {
+                            Playlists.Remove(associatedPlaylist);
+                            Log.Debug($"Playlist {associatedPlaylist.PlaylistName} associated with preset {preset.PresetName} removed");
+                            SaveChanges("playlist");
+                        }
+                    }
                     Log.Debug("Resetting preset mods search...");
                     ResetSearchMessage resetMessage = new(Utils.Source.Preset);
                     _ = Messenger.Send(resetMessage);
@@ -1058,6 +1454,7 @@ namespace SinsIIModListManager.ViewModels
                         ActiveModPreset = null;
                         ActiveModPresetBackup = null;
                     }
+                    _presetModsSaveTimer?.Stop();
                 }
             }
             else
@@ -1083,6 +1480,8 @@ namespace SinsIIModListManager.ViewModels
                         Presets.Insert(index, ActiveModPresetBackup!);
                         Presets.RemoveAt(index + 1);
                         Log.Debug("Active preset changes reverted");
+                        _presetModsSaveTimer?.Stop();
+                        Log.Debug("Timer stopped");
                     }
                     else
                     {
@@ -1099,8 +1498,17 @@ namespace SinsIIModListManager.ViewModels
                     ResetSearchMessage resetMessage = new(Utils.Source.Active);
                     _ = Messenger.Send(resetMessage);
                     Search("_active");
-                    IsChanged = true;
                     Log.Information("Preset loaded");
+                    if (_appSettings!.PresetModsSaveSettings.SaveOnPresetLoad)
+                    {
+                        SaveChanges("activeModsSaveOnLoad");
+                        IsChanged = false;
+                    }
+                    else
+                    {
+                        IsChanged = true;
+                        _activeModsSaveTimer?.Start();
+                    }
                 }
             }
             else
@@ -1174,6 +1582,8 @@ namespace SinsIIModListManager.ViewModels
                         Presets.Insert(index, ActiveModPresetBackup!);
                         Presets.RemoveAt(index + 1);
                         Log.Debug("Active preset changes reverted");
+                        _presetModsSaveTimer?.Stop();
+                        Log.Debug("Timer stopped");
                     }
                     else
                     {
@@ -1212,7 +1622,7 @@ namespace SinsIIModListManager.ViewModels
                                     messageText += mod.ModName + Environment.NewLine;
                                     preset.PresetMods.Remove(mod);
                                 }
-                                _ = MessageBox.Show(messageText, Resources.Resources.ModsNotInstalledPresetNameWarningMessage, MessageBoxButton.OK, MessageBoxImage.Warning);
+                                _ = MessageBox.Show(messageText, Resources.Resources.ModsNotInstalledWarningTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
                             }
                             foreach (ModData mod in preset.PresetMods)
                             {
@@ -1227,6 +1637,46 @@ namespace SinsIIModListManager.ViewModels
                             {
                                 preset.PresetModsSearch = [with(preset.PresetMods)];
                                 Presets.Add(preset);
+                                if (_appSettings!.PlaylistsSettings.NewPresetsAsPlaylists)
+                                {
+                                    Playlist newPlaylist = new(preset);
+                                    if (!Playlists.Any(playlist => playlist.PlaylistName == preset.PresetName))
+                                    {
+                                        Playlists.Add(newPlaylist);
+                                        SaveChanges("playlist");
+                                        preset.AssociatedPlaylist = newPlaylist.PlaylistName;
+                                    }
+                                    else
+                                    {
+                                        if (MessageBox.Show(Resources.Resources.PlaylistAlreadyExistsWarningMessage, Resources.Resources.PlaylistAlreadyExistsErrorMessageCaption, MessageBoxButton.OKCancel, MessageBoxImage.Warning) is MessageBoxResult.OK)
+                                        {
+                                            openWindowMessage = new(typeof(RenamePlaylistWindow));
+                                            OpenWindowResult result2 = Messenger.Send(openWindowMessage);
+                                            if (result2.Result is true)
+                                            {
+                                                NewPresetViewmodel addVm = (NewPresetViewmodel)result2.Viewmodel;
+                                                if (!Playlists.Any(playlist => playlist.PlaylistName == addVm.NewPresetName))
+                                                {
+                                                    newPlaylist.PlaylistName = addVm.NewPresetName;
+                                                    Playlists.Add(newPlaylist);
+                                                    Log.Debug($"Playlist {newPlaylist.PlaylistName} added");
+                                                    SaveChanges("playlist");
+                                                    preset.AssociatedPlaylist = newPlaylist.PlaylistName;
+                                                    Log.Debug($"Playlist {newPlaylist.PlaylistName} associated with preset {preset.PresetName}");
+                                                }
+                                                else
+                                                {
+                                                    Log.Error($"Playlist {preset.PresetName} was not added: already exists");
+                                                    _ = MessageBox.Show(Resources.Resources.PlaylistAlreadyExistsErrorMessageBoxText, Resources.Resources.PlaylistAlreadyExistsErrorMessageCaption, MessageBoxButton.OK, MessageBoxImage.Error);
+                                                }
+                                            }
+                                        }
+                                        else
+                                        {
+                                            Log.Error($"Playlist {preset.PresetName} was not added: already exists");
+                                        }
+                                    }
+                                }
                                 Log.Debug($"Added preset {preset.PresetName}");
                             }
                             else
@@ -1245,6 +1695,46 @@ namespace SinsIIModListManager.ViewModels
                                             preset.PresetModsSearch = [with(preset.PresetMods)];
                                             Presets.Add(preset);
                                             Log.Debug($"Added preset {preset.PresetName}");
+                                            if (_appSettings!.PlaylistsSettings.NewPresetsAsPlaylists)
+                                            {
+                                                Playlist newPlaylist = new(preset);
+                                                if (!Playlists.Any(playlist => playlist.PlaylistName == preset.PresetName))
+                                                {
+                                                    Playlists.Add(newPlaylist);
+                                                    SaveChanges("playlist");
+                                                    preset.AssociatedPlaylist = newPlaylist.PlaylistName;
+                                                }
+                                                else
+                                                {
+                                                    if (MessageBox.Show(Resources.Resources.PlaylistAlreadyExistsWarningMessage, Resources.Resources.PlaylistAlreadyExistsErrorMessageCaption, MessageBoxButton.OKCancel, MessageBoxImage.Warning) is MessageBoxResult.OK)
+                                                    {
+                                                        openWindowMessage = new(typeof(RenamePlaylistWindow));
+                                                        OpenWindowResult result2 = Messenger.Send(openWindowMessage);
+                                                        if (result2.Result is true)
+                                                        {
+                                                            NewPresetViewmodel addVm2 = (NewPresetViewmodel)result2.Viewmodel;
+                                                            if (!Playlists.Any(playlist => playlist.PlaylistName == addVm2.NewPresetName))
+                                                            {
+                                                                newPlaylist.PlaylistName = addVm2.NewPresetName;
+                                                                Playlists.Add(newPlaylist);
+                                                                Log.Debug($"Playlist {newPlaylist.PlaylistName} added");
+                                                                SaveChanges("playlist");
+                                                                preset.AssociatedPlaylist = newPlaylist.PlaylistName;
+                                                                Log.Debug($"Playlist {newPlaylist.PlaylistName} associated with preset {preset.PresetName}");
+                                                            }
+                                                            else
+                                                            {
+                                                                Log.Error($"Playlist {preset.PresetName} was not added: already exists");
+                                                                _ = MessageBox.Show(Resources.Resources.PlaylistAlreadyExistsErrorMessageBoxText, Resources.Resources.PlaylistAlreadyExistsErrorMessageCaption, MessageBoxButton.OK, MessageBoxImage.Error);
+                                                            }
+                                                        }
+                                                    }
+                                                    else
+                                                    {
+                                                        Log.Error($"Playlist {preset.PresetName} was not added: already exists");
+                                                    }
+                                                }
+                                            }
                                         }
                                         else
                                         {
@@ -1276,6 +1766,7 @@ namespace SinsIIModListManager.ViewModels
                     else
                     {
                         Log.Information("Importing preset...");
+                        _ = presetJsonStream.Seek(0, SeekOrigin.Begin);
                         ModPreset newPreset = JsonSerializer.Deserialize<ModPreset>(presetJsonStream)!;
                         IEnumerable<ModData> differences = newPreset.PresetMods.ExceptBy(AvailableMods.Select(mod => mod.ModId), (mod) => mod.ModId);
                         if (differences.Any())
@@ -1304,6 +1795,46 @@ namespace SinsIIModListManager.ViewModels
                             newPreset.PresetModsSearch = [with(newPreset.PresetMods)];
                             Presets.Add(newPreset);
                             Log.Debug($"Added preset {newPreset.PresetName}");
+                            if (_appSettings!.PlaylistsSettings.NewPresetsAsPlaylists)
+                            {
+                                Playlist newPlaylist = new(newPreset);
+                                if (!Playlists.Any(playlist => playlist.PlaylistName == newPreset.PresetName))
+                                {
+                                    Playlists.Add(newPlaylist);
+                                    SaveChanges("playlist");
+                                    newPreset.AssociatedPlaylist = newPlaylist.PlaylistName;
+                                }
+                                else
+                                {
+                                    if (MessageBox.Show(Resources.Resources.PlaylistAlreadyExistsWarningMessage, Resources.Resources.PlaylistAlreadyExistsErrorMessageCaption, MessageBoxButton.OKCancel, MessageBoxImage.Warning) is MessageBoxResult.OK)
+                                    {
+                                        openWindowMessage = new(typeof(RenamePlaylistWindow));
+                                        OpenWindowResult result2 = Messenger.Send(openWindowMessage);
+                                        if (result2.Result is true)
+                                        {
+                                            NewPresetViewmodel addVm2 = (NewPresetViewmodel)result2.Viewmodel;
+                                            if (!Playlists.Any(playlist => playlist.PlaylistName == addVm2.NewPresetName))
+                                            {
+                                                newPlaylist.PlaylistName = addVm2.NewPresetName;
+                                                Playlists.Add(newPlaylist);
+                                                Log.Debug($"Playlist {newPlaylist.PlaylistName} added");
+                                                SaveChanges("playlist");
+                                                newPreset.AssociatedPlaylist = newPlaylist.PlaylistName;
+                                                Log.Debug($"Playlist {newPlaylist.PlaylistName} associated with preset {newPreset.PresetName}");
+                                            }
+                                            else
+                                            {
+                                                Log.Error($"Playlist {newPreset.PresetName} was not added: already exists");
+                                                _ = MessageBox.Show(Resources.Resources.PlaylistAlreadyExistsErrorMessageBoxText, Resources.Resources.PlaylistAlreadyExistsErrorMessageCaption, MessageBoxButton.OK, MessageBoxImage.Error);
+                                            }
+                                        }
+                                    }
+                                    else
+                                    {
+                                        Log.Error($"Playlist {newPreset.PresetName} was not added: already exists");
+                                    }
+                                }
+                            }
                             Log.Debug("Setting active preset...");
                             SetActivePresetMessage activePresetMessage = new();
                             _ = Messenger.Send(activePresetMessage);
@@ -1330,6 +1861,46 @@ namespace SinsIIModListManager.ViewModels
                                         newPreset.PresetModsSearch = [with(newPreset.PresetMods)];
                                         Presets.Add(newPreset);
                                         Log.Debug($"Added preset {newPreset.PresetName}");
+                                        if (_appSettings!.PlaylistsSettings.NewPresetsAsPlaylists)
+                                        {
+                                            Playlist newPlaylist = new(newPreset);
+                                            if (!Playlists.Any(playlist => playlist.PlaylistName == newPreset.PresetName))
+                                            {
+                                                Playlists.Add(newPlaylist);
+                                                SaveChanges("playlist");
+                                                newPreset.AssociatedPlaylist = newPlaylist.PlaylistName;
+                                            }
+                                            else
+                                            {
+                                                if (MessageBox.Show(Resources.Resources.PlaylistAlreadyExistsWarningMessage, Resources.Resources.PlaylistAlreadyExistsErrorMessageCaption, MessageBoxButton.OKCancel, MessageBoxImage.Warning) is MessageBoxResult.OK)
+                                                {
+                                                    openWindowMessage = new(typeof(RenamePlaylistWindow));
+                                                    OpenWindowResult result2 = Messenger.Send(openWindowMessage);
+                                                    if (result2.Result is true)
+                                                    {
+                                                        NewPresetViewmodel addVm2 = (NewPresetViewmodel)result2.Viewmodel;
+                                                        if (!Playlists.Any(playlist => playlist.PlaylistName == addVm2.NewPresetName))
+                                                        {
+                                                            newPlaylist.PlaylistName = addVm2.NewPresetName;
+                                                            Playlists.Add(newPlaylist);
+                                                            Log.Debug($"Playlist {newPlaylist.PlaylistName} added");
+                                                            SaveChanges("playlist");
+                                                            newPreset.AssociatedPlaylist = newPlaylist.PlaylistName;
+                                                            Log.Debug($"Playlist {newPlaylist.PlaylistName} associated with preset {newPreset.PresetName}");
+                                                        }
+                                                        else
+                                                        {
+                                                            Log.Error($"Playlist {newPreset.PresetName} was not added: already exists");
+                                                            _ = MessageBox.Show(Resources.Resources.PlaylistAlreadyExistsErrorMessageBoxText, Resources.Resources.PlaylistAlreadyExistsErrorMessageCaption, MessageBoxButton.OK, MessageBoxImage.Error);
+                                                        }
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    Log.Error($"Playlist {newPreset.PresetName} was not added: already exists");
+                                                }
+                                            }
+                                        }
                                         Log.Debug("Setting active preset...");
                                         SetActivePresetMessage activePresetMessage = new();
                                         _ = Messenger.Send(activePresetMessage);
@@ -1378,6 +1949,8 @@ namespace SinsIIModListManager.ViewModels
                         Presets.Insert(index, ActiveModPresetBackup!);
                         Presets.RemoveAt(index + 1);
                         Log.Debug("Active preset changes reverted");
+                        _presetModsSaveTimer?.Stop();
+                        Log.Debug("Timer stopped");
                     }
                     else
                     {
@@ -1492,6 +2065,8 @@ namespace SinsIIModListManager.ViewModels
                         Presets.Insert(index, ActiveModPresetBackup!);
                         Presets.RemoveAt(index + 1);
                         Log.Debug("Active preset changes reverted");
+                        _presetModsSaveTimer?.Stop();
+                        Log.Debug("Timer stopped");
                     }
                     else
                     {
@@ -1505,24 +2080,149 @@ namespace SinsIIModListManager.ViewModels
                     NewPresetViewmodel vm = (NewPresetViewmodel)result.Viewmodel;
                     vm.NewPreset!.PresetMods = [with(ActiveMods)];
                     vm.NewPreset!.PresetModsSearch = [with(ActiveMods)];
-                    Presets.Add(vm.NewPreset!);
-                    Log.Debug($"Preset {vm.NewPresetName} created");
-                    SaveChanges("presetAdd");
-                    Log.Debug("Setting active preset...");
-                    SetActivePresetMessage activePresetMessage = new();
-                    _ = Messenger.Send(activePresetMessage);
-                    Log.Debug("Showing presets...");
-                    ShowPresetsMessage showPresetsMessage = new();
-                    _ = Messenger.Send(showPresetsMessage);
-                    Log.Debug("Resetting preset search...");
-                    ResetSearchMessage resetSearchMessage = new(Utils.Source.Preset);
-                    _ = Messenger.Send(resetSearchMessage);
-                    Search("_preset");
-                    Log.Information("Preset created");
+                    if (!Presets.Any(preset => preset.PresetName == vm.NewPreset.PresetName))
+                    {
+                        Presets.Add(vm.NewPreset!);
+                        Log.Debug($"Preset {vm.NewPresetName} created");
+                        SaveChanges("presetAdd");
+                        if (_appSettings!.PlaylistsSettings.NewPresetsAsPlaylists)
+                        {
+                            Playlist newPlaylist = new(vm.NewPreset);
+                            if (!Playlists.Any(playlist => playlist.PlaylistName == vm.NewPreset.PresetName))
+                            {
+                                Playlists.Add(newPlaylist);
+                                SaveChanges("playlist");
+                                vm.NewPreset.AssociatedPlaylist = newPlaylist.PlaylistName;
+                            }
+                            else
+                            {
+                                if (MessageBox.Show(Resources.Resources.PlaylistAlreadyExistsWarningMessage, Resources.Resources.PlaylistAlreadyExistsErrorMessageCaption, MessageBoxButton.OKCancel, MessageBoxImage.Warning) is MessageBoxResult.OK)
+                                {
+                                    openWindowMessage = new(typeof(RenamePlaylistWindow));
+                                    OpenWindowResult result2 = Messenger.Send(openWindowMessage);
+                                    if (result2.Result is true)
+                                    {
+                                        NewPresetViewmodel addVm2 = (NewPresetViewmodel)result2.Viewmodel;
+                                        if (!Playlists.Any(playlist => playlist.PlaylistName == addVm2.NewPresetName))
+                                        {
+                                            newPlaylist.PlaylistName = addVm2.NewPresetName;
+                                            Playlists.Add(newPlaylist);
+                                            Log.Debug($"Playlist {newPlaylist.PlaylistName} added");
+                                            SaveChanges("playlist");
+                                            vm.NewPreset.AssociatedPlaylist = newPlaylist.PlaylistName;
+                                            Log.Debug($"Playlist {newPlaylist.PlaylistName} associated with preset {vm.NewPreset.PresetName}");
+                                        }
+                                        else
+                                        {
+                                            Log.Error($"Playlist {vm.NewPreset.PresetName} was not added: already exists");
+                                            _ = MessageBox.Show(Resources.Resources.PlaylistAlreadyExistsErrorMessageBoxText, Resources.Resources.PlaylistAlreadyExistsErrorMessageCaption, MessageBoxButton.OK, MessageBoxImage.Error);
+                                        }
+                                    }
+                                }
+                                else
+                                {
+                                    Log.Error($"Playlist {vm.NewPreset.PresetName} was not added: already exists");
+                                }
+                            }
+                        }
+                        Log.Debug("Setting active preset...");
+                        SetActivePresetMessage activePresetMessage = new();
+                        _ = Messenger.Send(activePresetMessage);
+                        Log.Debug("Showing presets...");
+                        ShowPresetsMessage showPresetsMessage = new();
+                        _ = Messenger.Send(showPresetsMessage);
+                        Log.Debug("Resetting preset search...");
+                        ResetSearchMessage resetSearchMessage = new(Utils.Source.Preset);
+                        _ = Messenger.Send(resetSearchMessage);
+                        Search("_preset");
+                        Log.Information("Preset created");
+                    }
+                    else
+                    {
+                        if (MessageBox.Show(Resources.Resources.PresetAlreadyExistsNewNameWarningMessageBoxText, Resources.Resources.PresetAlreadyExistsErrorMessageCaption, MessageBoxButton.OKCancel, MessageBoxImage.Warning) is MessageBoxResult.OK)
+                        {
+                            openWindowMessage = new(typeof(AddPresetWindow));
+                            result = Messenger.Send(openWindowMessage);
+                            if (result.Result is true)
+                            {
+                                NewPresetViewmodel addVm = (NewPresetViewmodel)result.Viewmodel;
+                                if (!Presets.Any(preset => preset.PresetName == addVm.NewPresetName))
+                                {
+                                    vm.NewPreset.PresetName = addVm.NewPresetName!;
+                                    Log.Debug($"Preset name changed to {addVm.NewPresetName}");
+                                    vm.NewPreset.PresetModsSearch = [with(vm.NewPreset.PresetMods)];
+                                    Presets.Add(vm.NewPreset);
+                                    Log.Debug($"Added preset {vm.NewPreset.PresetName}");
+                                    if (_appSettings!.PlaylistsSettings.NewPresetsAsPlaylists)
+                                    {
+                                        Playlist newPlaylist = new(vm.NewPreset);
+                                        if (!Playlists.Any(playlist => playlist.PlaylistName == vm.NewPreset.PresetName))
+                                        {
+                                            Playlists.Add(newPlaylist);
+                                            SaveChanges("playlist");
+                                            vm.NewPreset.AssociatedPlaylist = newPlaylist.PlaylistName;
+                                        }
+                                        else
+                                        {
+                                            if (MessageBox.Show(Resources.Resources.PlaylistAlreadyExistsWarningMessage, Resources.Resources.PlaylistAlreadyExistsErrorMessageCaption, MessageBoxButton.OKCancel, MessageBoxImage.Warning) is MessageBoxResult.OK)
+                                            {
+                                                openWindowMessage = new(typeof(RenamePlaylistWindow));
+                                                OpenWindowResult result2 = Messenger.Send(openWindowMessage);
+                                                if (result2.Result is true)
+                                                {
+                                                    NewPresetViewmodel addVm2 = (NewPresetViewmodel)result2.Viewmodel;
+                                                    if (!Playlists.Any(playlist => playlist.PlaylistName == addVm2.NewPresetName))
+                                                    {
+                                                        newPlaylist.PlaylistName = addVm2.NewPresetName;
+                                                        Playlists.Add(newPlaylist);
+                                                        Log.Debug($"Playlist {newPlaylist.PlaylistName} added");
+                                                        SaveChanges("playlist");
+                                                        vm.NewPreset.AssociatedPlaylist = newPlaylist.PlaylistName;
+                                                        Log.Debug($"Playlist {newPlaylist.PlaylistName} associated with preset {vm.NewPreset.PresetName}");
+                                                    }
+                                                    else
+                                                    {
+                                                        Log.Error($"Playlist {vm.NewPreset.PresetName} was not added: already exists");
+                                                        _ = MessageBox.Show(Resources.Resources.PlaylistAlreadyExistsErrorMessageBoxText, Resources.Resources.PlaylistAlreadyExistsErrorMessageCaption, MessageBoxButton.OK, MessageBoxImage.Error);
+                                                    }
+                                                }
+                                            }
+                                            else
+                                            {
+                                                Log.Error($"Playlist {vm.NewPreset.PresetName} was not added: already exists");
+                                            }
+                                        }
+                                    }
+                                    Log.Debug("Setting active preset...");
+                                    SetActivePresetMessage activePresetMessage = new();
+                                    _ = Messenger.Send(activePresetMessage);
+                                    Log.Debug("Showing presets...");
+                                    ShowPresetsMessage showPresetsMessage = new();
+                                    _ = Messenger.Send(showPresetsMessage);
+                                    Log.Debug("Resetting preset search...");
+                                    ResetSearchMessage resetSearchMessage = new(Utils.Source.Preset);
+                                    _ = Messenger.Send(resetSearchMessage);
+                                    IsPresetChanged = false;
+                                    SaveChanges("presetAdd");
+                                    Search("_preset");
+                                    Log.Information("Preset created");
+                                }
+                                else
+                                {
+                                    Log.Error($"Preset {vm.NewPreset.PresetName} was not added: already exists");
+                                    _ = MessageBox.Show(Resources.Resources.PresetAlreadyExistsErrorMessageBoxText, Resources.Resources.PresetAlreadyExistsErrorMessageCaption, MessageBoxButton.OK, MessageBoxImage.Error);
+                                }
+                            }
+                            else
+                            {
+                                Log.Warning($"Preset {vm.NewPreset.PresetName} was not added: operation cancelled by user");
+                            }
+                        }
+                    }
                 }
                 else
                 {
-                    Log.Warning("Preset creationg cancelled by user");
+                    Log.Warning("Preset creation cancelled by user");
                 }
             }
             else
@@ -1548,6 +2248,8 @@ namespace SinsIIModListManager.ViewModels
                         Presets.Insert(index, ActiveModPresetBackup!);
                         Presets.RemoveAt(index + 1);
                         Log.Debug("Active preset changes reverted");
+                        _presetModsSaveTimer?.Stop();
+                        Log.Debug("Timer stopped");
                     }
                     else
                     {
@@ -1571,6 +2273,46 @@ namespace SinsIIModListManager.ViewModels
                             Presets.Add(mergedPreset);
                             Log.Debug($"Presets [{string.Join(", ", vm.SelectedPresets)}] merged in new preset {mergedPreset.PresetName}");
                             SaveChanges("presetAdd");
+                            if (_appSettings!.PlaylistsSettings.NewPresetsAsPlaylists)
+                            {
+                                Playlist newPlaylist = new(mergedPreset);
+                                if (!Playlists.Any(playlist => playlist.PlaylistName == mergedPreset.PresetName))
+                                {
+                                    Playlists.Add(newPlaylist);
+                                    SaveChanges("playlist");
+                                    mergedPreset.AssociatedPlaylist = newPlaylist.PlaylistName;
+                                }
+                                else
+                                {
+                                    if (MessageBox.Show(Resources.Resources.PlaylistAlreadyExistsWarningMessage, Resources.Resources.PlaylistAlreadyExistsErrorMessageCaption, MessageBoxButton.OKCancel, MessageBoxImage.Warning) is MessageBoxResult.OK)
+                                    {
+                                        openWindowMessage = new(typeof(RenamePlaylistWindow));
+                                        OpenWindowResult result2 = Messenger.Send(openWindowMessage);
+                                        if (result2.Result is true)
+                                        {
+                                            NewPresetViewmodel addVm2 = (NewPresetViewmodel)result2.Viewmodel;
+                                            if (!Playlists.Any(playlist => playlist.PlaylistName == addVm2.NewPresetName))
+                                            {
+                                                newPlaylist.PlaylistName = addVm2.NewPresetName;
+                                                Playlists.Add(newPlaylist);
+                                                Log.Debug($"Playlist {newPlaylist.PlaylistName} added");
+                                                SaveChanges("playlist");
+                                                mergedPreset.AssociatedPlaylist = newPlaylist.PlaylistName;
+                                                Log.Debug($"Playlist {newPlaylist.PlaylistName} associated with preset {mergedPreset.PresetName}");
+                                            }
+                                            else
+                                            {
+                                                Log.Error($"Playlist {mergedPreset.PresetName} was not added: already exists");
+                                                _ = MessageBox.Show(Resources.Resources.PlaylistAlreadyExistsErrorMessageBoxText, Resources.Resources.PlaylistAlreadyExistsErrorMessageCaption, MessageBoxButton.OK, MessageBoxImage.Error);
+                                            }
+                                        }
+                                    }
+                                    else
+                                    {
+                                        Log.Error($"Playlist {mergedPreset.PresetName} was not added: already exists");
+                                    }
+                                }
+                            }
                             Log.Debug("Setting active preset...");
                             SetActivePresetMessage activePresetMessage = new();
                             _ = Messenger.Send(activePresetMessage);
@@ -1585,7 +2327,7 @@ namespace SinsIIModListManager.ViewModels
                         }
                         else
                         {
-                            Log.Error("Merge cancelled: file already exists");
+                            Log.Error("Merge cancelled: preset already exists");
                             _ = MessageBox.Show(Resources.Resources.PresetAlreadyExistsErrorMessageBoxText, Resources.Resources.PresetAlreadyExistsErrorMessageCaption, MessageBoxButton.OK, MessageBoxImage.Error);
                         }
                     }
@@ -1611,26 +2353,425 @@ namespace SinsIIModListManager.ViewModels
         [RelayCommand]
         private void ShowSettings()
         {
-            OpenWindowMessage openWindowMessage = new(typeof(SettingsWindow));
+            SettingsViewmodel vm = new(_appSettings!);
+            OpenWindowMessage openWindowMessage = new(typeof(SettingsWindow), vm);
             OpenWindowResult result = Messenger.Send(openWindowMessage);
             if (result.Result is true)
             {
-                
+                _appSettings!.ModIoSettings = vm.ModIoSettings;
+                _appSettings!.ActiveModsSaveSettings = vm.ActiveModsSaveSettings;
+                _appSettings!.PresetModsSaveSettings = vm.PresetModsSaveSettings;
+                _appSettings!.PlaylistsSettings = vm.PlaylistsSettings;
+                if (_appSettings!.ActiveModsSaveSettings.SaveAfterMinutes > 0)
+                {
+                    Log.Information("Timed saving for active mods list enabled, initializing timer...");
+                    TimeSpan time = TimeSpan.FromMinutes(_appSettings!.ActiveModsSaveSettings.SaveAfterMinutes);
+                    double milliseconds = TimeSpan.FromMinutes(_appSettings!.ActiveModsSaveSettings.SaveAfterMinutes).TotalMilliseconds;
+                    if (_activeModsSaveTimer is null)
+                    {
+                        _activeModsSaveTimer = new(milliseconds)
+                        {
+                            AutoReset = false
+                        };
+                        _activeModsSaveTimer.Elapsed += ActiveModsSaveTimer_Elapsed;
+                    }
+                    else if (_activeModsSaveTimer.Interval != milliseconds)
+                    {
+                        _activeModsSaveTimer.Start();
+                        _activeModsSaveTimer.Interval = milliseconds;
+                        _activeModsSaveTimer.Stop();
+                    }
+                    Log.Information("Timer ready");
+                }
+                if (_appSettings!.PresetModsSaveSettings.SaveAfterMinutes > 0)
+                {
+                    Log.Information("Timed saving for preset mods list enabled, initializing timer...");
+                    double milliseconds = TimeSpan.FromMinutes(_appSettings!.PresetModsSaveSettings.SaveAfterMinutes).TotalMilliseconds;
+                    if (_presetModsSaveTimer is null)
+                    {
+                        _presetModsSaveTimer = new(milliseconds)
+                        {
+                            AutoReset = false
+                        };
+                        _presetModsSaveTimer.Elapsed += ActiveModsSaveTimer_Elapsed;
+                    }
+                    else if (_presetModsSaveTimer.Interval != milliseconds)
+                    {
+                        _presetModsSaveTimer.Start();
+                        _presetModsSaveTimer.Interval = milliseconds;
+                        _presetModsSaveTimer.Stop();
+                    }
+                    Log.Information("Timer ready");
+                }
+                using FileStream settingsFile = new(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings.json"), FileMode.Create, FileAccess.Write, FileShare.None);
+                Log.Debug("Settings file opened");
+                JsonSerializer.Serialize(settingsFile, _appSettings, jsonOptions);
+                Log.Debug("Settings file updated");
             }
         }
+        #region Playlist load\creation\conversion
+        /// <summary>
+        /// Loads a game playlist as preset.
+        /// </summary>
+        /// <param name="playlistData">Instance of <see cref="Playlist"/> that contains the playlist data.</param>
+        [RelayCommand]
+        private void LoadPlaylistAsPreset(Playlist playlistData)
+        {
+            if (!IsGameRunning)
+            {
+                ModPreset newPreset;
+                SetActivePresetMessage setActivePresetMessage;
+                ShowPresetsMessage showPresetsMessage;
+                if (IsPresetChanged)
+                {
+                    if (MessageBox.Show(Resources.Resources.PresetModifiedWarningMessageBoxText, Resources.Resources.PresetModifiedWarningMessageBoxTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning) is MessageBoxResult.No)
+                    {
+                        int index = Presets.IndexOf(ActiveModPreset!);
+                        Presets.Insert(index, ActiveModPresetBackup!);
+                        Presets.RemoveAt(index + 1);
+                        Log.Debug("Active preset changes reverted");
+                        _presetModsSaveTimer?.Stop();
+                        Log.Debug("Timer stopped");
+                    }
+                    else
+                    {
+                        SaveChanges("preset");
+                    }
+                }
+                if (!Presets.Any(preset => preset.PresetName == playlistData.PlaylistName))
+                {
+                    newPreset = new(playlistData.PlaylistName!, playlistData);
+                    Presets.Add(newPreset);
+                    Log.Debug($"Added preset {newPreset.PresetName}");
+                    SaveChanges("presetAdd");
+                    setActivePresetMessage = new();
+                    _ = Messenger.Send(setActivePresetMessage);
+                    showPresetsMessage = new();
+                    _ = Messenger.Send(showPresetsMessage);
+                }
+                else
+                {
+                    if (MessageBox.Show(Resources.Resources.PresetAlreadyExistsNewNameWarningMessageBoxText, Resources.Resources.PresetAlreadyExistsErrorMessageCaption, MessageBoxButton.OKCancel, MessageBoxImage.Warning) is MessageBoxResult.OK)
+                    {
+                        OpenWindowMessage openWindowMessage = new(typeof(AddPresetWindow));
+                        OpenWindowResult result = Messenger.Send(openWindowMessage);
+                        if (result.Result is true)
+                        {
+                            NewPresetViewmodel addVm = (NewPresetViewmodel)result.Viewmodel;
+                            if (!Presets.Any(preset => preset.PresetName == addVm.NewPresetName))
+                            {
+                                newPreset = new(addVm.NewPresetName!, playlistData);
+                                Presets.Add(newPreset);
+                                Log.Debug($"Added preset {newPreset.PresetName}");
+                                SaveChanges("presetAdd");
+                                setActivePresetMessage = new();
+                                _ = Messenger.Send(setActivePresetMessage);
+                                showPresetsMessage = new();
+                                _ = Messenger.Send(showPresetsMessage);
+                            }
+                            else
+                            {
+                                Log.Error($"Preset {addVm.NewPresetName} was not added: already exists");
+                                _ = MessageBox.Show(Resources.Resources.PresetAlreadyExistsErrorMessageBoxText, Resources.Resources.PresetAlreadyExistsErrorMessageCaption, MessageBoxButton.OK, MessageBoxImage.Error);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        Log.Warning($"Preset {playlistData.PlaylistName} was not added: operation cancelled by user");
+                    }
+                }
+            }
+            else
+            {
+                _ = MessageBox.Show(Resources.Resources.GameRunningWarningMessageBoxText, Resources.Resources.GameRunningWarningMessageBoxTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        /// <summary>
+        /// Creates a playlist from the active preset.
+        /// </summary>
+        [RelayCommand(CanExecute = nameof(CanCreatePlaylistFromActivePreset))]
+        private void CreatePlaylistFromActivePreset()
+        {
+            if (!IsGameRunning)
+            {
+                if (IsPresetChanged)
+                {
+                    if (MessageBox.Show(Resources.Resources.PresetModifiedWarningMessageBoxText, Resources.Resources.PresetModifiedWarningMessageBoxTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning) is MessageBoxResult.No)
+                    {
+                        int index = Presets.IndexOf(ActiveModPreset!);
+                        Presets.Insert(index, ActiveModPresetBackup!);
+                        Presets.RemoveAt(index + 1);
+                        Log.Debug("Active preset changes reverted");
+                        _presetModsSaveTimer?.Stop();
+                        Log.Debug("Timer stopped");
+                    }
+                    else
+                    {
+                        SaveChanges("preset");
+                    }
+                }
+                if (!Playlists.Any(playlist => playlist.PlaylistName == ActiveModPreset!.PresetName))
+                {
+                    if (ActiveModPreset!.AssociatedPlaylist is not null)
+                    {
+                        if (MessageBox.Show(Resources.Resources.AssociatedPlaylistAlreadyPresentWarningMessage, Resources.Resources.AssociatedPlaylistAlreadyPresentWarningTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning) is MessageBoxResult.Yes)
+                        {
+                            Playlist newPlaylist = new(ActiveModPreset!);
+                            Playlists.Add(newPlaylist);
+                            Log.Debug($"Playlist {newPlaylist.PlaylistName} added");
+                            SaveChanges("playlist");
+                            ActiveModPreset!.AssociatedPlaylist = newPlaylist.PlaylistName;
+                            SaveChanges("presetAdd");
+                            Log.Debug($"Playlist {newPlaylist.PlaylistName} associated with preset {ActiveModPreset!.PresetName}");
+                            _ = MessageBox.Show(Resources.Resources.PresetConvertedMessageText, Resources.Resources.PresetConvertedMessageTitle, MessageBoxButton.OK, MessageBoxImage.Information);
+                        }
+                        else
+                        {
+                            Log.Warning($"Playlist {ActiveModPreset!.PresetName} was not added: operation cancelled by user");
+                        }
+                    }
+                    else
+                    {
+                        Playlist newPlaylist = new(ActiveModPreset!);
+                        Playlists.Add(newPlaylist);
+                        Log.Debug($"Playlist {newPlaylist.PlaylistName} added");
+                        SaveChanges("playlist");
+                        ActiveModPreset!.AssociatedPlaylist = newPlaylist.PlaylistName;
+                        SaveChanges("presetAdd");
+                        Log.Debug($"Playlist {newPlaylist.PlaylistName} associated with preset {ActiveModPreset!.PresetName}");
+                        _ = MessageBox.Show(Resources.Resources.PresetConvertedMessageText, Resources.Resources.PresetConvertedMessageTitle, MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                }
+                else
+                {
+                    if (MessageBox.Show(Resources.Resources.PlaylistAlreadyExistsWarningMessage, Resources.Resources.PlaylistAlreadyExistsErrorMessageCaption, MessageBoxButton.OKCancel, MessageBoxImage.Warning) is MessageBoxResult.OK)
+                    {
+                        OpenWindowMessage openWindowMessage = new(typeof(RenamePlaylistWindow));
+                        OpenWindowResult result = Messenger.Send(openWindowMessage);
+                        if (result.Result is true)
+                        {
+                            NewPresetViewmodel addVm = (NewPresetViewmodel)result.Viewmodel;
+                            if (!Playlists.Any(playlist => playlist.PlaylistName == addVm.NewPresetName))
+                            {
+                                if (ActiveModPreset!.AssociatedPlaylist is not null)
+                                {
+                                    if (MessageBox.Show(Resources.Resources.AssociatedPlaylistAlreadyPresentWarningMessage, Resources.Resources.AssociatedPlaylistAlreadyPresentWarningTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning) is MessageBoxResult.Yes)
+                                    {
+                                        Playlist newPlaylist = new(ActiveModPreset)
+                                        {
+                                            PlaylistName = addVm.NewPresetName
+                                        };
+                                        Playlists.Add(newPlaylist);
+                                        Log.Debug($"Playlist {newPlaylist.PlaylistName} added");
+                                        SaveChanges("playlist");
+                                        ActiveModPreset!.AssociatedPlaylist = newPlaylist.PlaylistName;
+                                        SaveChanges("presetAdd");
+                                        Log.Debug($"Playlist {newPlaylist.PlaylistName} associated with preset {ActiveModPreset!.PresetName}");
+                                        _ = MessageBox.Show(Resources.Resources.PresetConvertedMessageText, Resources.Resources.PresetConvertedMessageTitle, MessageBoxButton.OK, MessageBoxImage.Information);
+                                    }
+                                    else
+                                    {
+                                        Log.Warning($"Playlist {addVm.NewPresetName} was not added: operation cancelled by user");
+                                    }
+                                }
+                                else
+                                {
+                                    Playlist newPlaylist = new(ActiveModPreset)
+                                    {
+                                        PlaylistName = addVm.NewPresetName
+                                    };
+                                    Playlists.Add(newPlaylist);
+                                    Log.Debug($"Playlist {newPlaylist.PlaylistName} added");
+                                    SaveChanges("playlist");
+                                    ActiveModPreset!.AssociatedPlaylist = newPlaylist.PlaylistName;
+                                    SaveChanges("presetAdd");
+                                    Log.Debug($"Playlist {newPlaylist.PlaylistName} associated with preset {ActiveModPreset!.PresetName}");
+                                    _ = MessageBox.Show(Resources.Resources.PresetConvertedMessageText, Resources.Resources.PresetConvertedMessageTitle, MessageBoxButton.OK, MessageBoxImage.Information);
+                                }
+                            }
+                            else
+                            {
+                                Log.Error($"Playlist {addVm.NewPresetName} was not added: already exists");
+                                _ = MessageBox.Show(Resources.Resources.PresetAlreadyExistsErrorMessageBoxText, Resources.Resources.PresetAlreadyExistsErrorMessageCaption, MessageBoxButton.OK, MessageBoxImage.Error);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        Log.Error($"Playlist {ActiveModPreset!.PresetName} was not added: already exists");
+                    }
+                }
+            }
+            else
+            {
+                _ = MessageBox.Show(Resources.Resources.GameRunningWarningMessageBoxText, Resources.Resources.GameRunningWarningMessageBoxTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        /// <summary>
+        /// Checks whether the current active mod preset is null.
+        /// </summary>
+        /// <returns><see langword="true"/> if the preset is not null, <see langword="false"/> otherwise.</returns>
+        private bool CanCreatePlaylistFromActivePreset() => ActiveModPreset is not null;
+
+        /// <summary>
+        /// Converts a preset to a playlist.
+        /// </summary>
+        /// <param name="preset">Preset to be converted.</param>
+        [RelayCommand]
+        private void ConvertPresetToPlaylist(ModPreset preset)
+        {
+            if (!IsGameRunning)
+            {
+                if (ActiveModPreset == preset && IsPresetChanged)
+                {
+                    if (MessageBox.Show(Resources.Resources.PresetModifiedWarningMessageBoxText, Resources.Resources.PresetModifiedWarningMessageBoxTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning) is MessageBoxResult.No)
+                    {
+                        int index = Presets.IndexOf(ActiveModPreset!);
+                        Presets.Insert(index, ActiveModPresetBackup!);
+                        Presets.RemoveAt(index + 1);
+                        Log.Debug("Active preset changes reverted");
+                        _presetModsSaveTimer?.Stop();
+                        Log.Debug("Timer stopped");
+                    }
+                    else
+                    {
+                        SaveChanges("preset");
+                    }
+                }
+                if (!Playlists.Any(playlist => playlist.PlaylistName == preset.PresetName))
+                {
+                    if (preset.AssociatedPlaylist is not null)
+                    {
+                        if (MessageBox.Show(Resources.Resources.AssociatedPlaylistAlreadyPresentWarningMessage, Resources.Resources.AssociatedPlaylistAlreadyPresentWarningTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning) is MessageBoxResult.Yes)
+                        {
+                            Playlist newPlaylist = new(preset);
+                            Playlists.Add(newPlaylist);
+                            Log.Debug($"Playlist {newPlaylist.PlaylistName} added");
+                            SaveChanges("playlist");
+                            preset.AssociatedPlaylist = newPlaylist.PlaylistName;
+                            SaveChanges("presetAdd");
+                            Log.Debug($"Playlist {newPlaylist.PlaylistName} associated with preset {preset.PresetName}");
+                            _ = MessageBox.Show(Resources.Resources.PresetConvertedMessageText, Resources.Resources.PresetConvertedMessageTitle, MessageBoxButton.OK, MessageBoxImage.Information);
+                        }
+                        else
+                        {
+                            Log.Warning($"Playlist {preset.PresetName} was not added: operation cancelled by user");
+                        }
+                    }
+                    else
+                    {
+                        Playlist newPlaylist = new(preset);
+                        Playlists.Add(newPlaylist);
+                        Log.Debug($"Playlist {newPlaylist.PlaylistName} added");
+                        SaveChanges("playlist");
+                        preset.AssociatedPlaylist = newPlaylist.PlaylistName;
+                        SaveChanges("presetAdd");
+                        Log.Debug($"Playlist {newPlaylist.PlaylistName} associated with preset {preset.PresetName}");
+                        _ = MessageBox.Show(Resources.Resources.PresetConvertedMessageText, Resources.Resources.PresetConvertedMessageTitle, MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                }
+                else
+                {
+                    if (MessageBox.Show(Resources.Resources.PlaylistAlreadyExistsWarningMessage, Resources.Resources.PlaylistAlreadyExistsErrorMessageCaption, MessageBoxButton.OKCancel, MessageBoxImage.Warning) is MessageBoxResult.OK)
+                    {
+                        OpenWindowMessage openWindowMessage = new(typeof(RenamePlaylistWindow));
+                        OpenWindowResult result = Messenger.Send(openWindowMessage);
+                        if (result.Result is true)
+                        {
+                            NewPresetViewmodel addVm = (NewPresetViewmodel)result.Viewmodel;
+                            if (!Playlists.Any(playlist => playlist.PlaylistName == addVm.NewPresetName))
+                            {
+                                if (preset.AssociatedPlaylist is not null)
+                                {
+                                    if (MessageBox.Show(Resources.Resources.AssociatedPlaylistAlreadyPresentWarningMessage, Resources.Resources.AssociatedPlaylistAlreadyPresentWarningTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning) is MessageBoxResult.Yes)
+                                    {
+                                        Playlist newPlaylist = new(preset)
+                                        {
+                                            PlaylistName = addVm.NewPresetName
+                                        };
+                                        Playlists.Add(newPlaylist);
+                                        Log.Debug($"Playlist {newPlaylist.PlaylistName} added");
+                                        SaveChanges("playlist");
+                                        preset.AssociatedPlaylist = newPlaylist.PlaylistName;
+                                        SaveChanges("presetAdd");
+                                        Log.Debug($"Playlist {newPlaylist.PlaylistName} associated with preset {preset.PresetName}");
+                                        _ = MessageBox.Show(Resources.Resources.PresetConvertedMessageText, Resources.Resources.PresetConvertedMessageTitle, MessageBoxButton.OK, MessageBoxImage.Information);
+                                    }
+                                    else
+                                    {
+                                        Log.Warning($"Playlist {addVm.NewPresetName} was not added: operation cancelled by user");
+                                    }
+                                }
+                                else
+                                {
+                                    Playlist newPlaylist = new(preset)
+                                    {
+                                        PlaylistName = addVm.NewPresetName
+                                    };
+                                    Playlists.Add(newPlaylist);
+                                    Log.Debug($"Playlist {newPlaylist.PlaylistName} added");
+                                    SaveChanges("playlist");
+                                    preset.AssociatedPlaylist = newPlaylist.PlaylistName;
+                                    SaveChanges("presetAdd");
+                                    Log.Debug($"Playlist {newPlaylist.PlaylistName} associated with preset {preset.PresetName}");
+                                    _ = MessageBox.Show(Resources.Resources.PresetConvertedMessageText, Resources.Resources.PresetConvertedMessageTitle, MessageBoxButton.OK, MessageBoxImage.Information);
+                                }
+                            }
+                            else
+                            {
+                                Log.Error($"Playlist {addVm.NewPresetName} was not added: already exists");
+                                _ = MessageBox.Show(Resources.Resources.PresetAlreadyExistsErrorMessageBoxText, Resources.Resources.PresetAlreadyExistsErrorMessageCaption, MessageBoxButton.OK, MessageBoxImage.Error);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        Log.Error($"Playlist {preset.PresetName} was not added: already exists");
+                    }
+                }
+            }
+            else
+            {
+                _ = MessageBox.Show(Resources.Resources.GameRunningWarningMessageBoxText, Resources.Resources.GameRunningWarningMessageBoxTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+        #endregion
         /// <summary>
         /// Handles final actions before application close.
         /// </summary>
         [RelayCommand]
-        public void Closing()
+        private void Closing()
         {
-            if (IsPresetChanged && MessageBox.Show(Resources.Resources.PresetModifiedWarningMessageBoxText, Resources.Resources.PresetModifiedWarningMessageBoxTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning) is MessageBoxResult.Yes)
+            if (IsPresetChanged)
             {
-                SaveChanges("preset");
+                if (_appSettings!.PresetModsSaveSettings.SaveOnClosing)
+                {
+                    SaveChanges("preset");
+                }
+                else
+                {
+                    if (MessageBox.Show(Resources.Resources.PresetModifiedWarningMessageBoxText, Resources.Resources.PresetModifiedWarningMessageBoxTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning) is MessageBoxResult.Yes)
+                    {
+                        SaveChanges("preset");
+                    }
+                }
             }
-            if (IsChanged && MessageBox.Show(Resources.Resources.ActiveModsModifiedWarningMessageBoxMessage, Resources.Resources.ActiveModsModifiedWarningMessageBoxTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning) is MessageBoxResult.Yes)
+            if (IsChanged)
             {
-                SaveChanges("activeMods");
+                if (_appSettings!.ActiveModsSaveSettings.SaveOnClosing)
+                {
+                    SaveChanges("activeMods");
+                }
+                else
+                {
+                    if (MessageBox.Show(Resources.Resources.ActiveModsModifiedWarningMessageBoxMessage, Resources.Resources.ActiveModsModifiedWarningMessageBoxTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning) is MessageBoxResult.Yes)
+                    {
+                        SaveChanges("activeMods");
+                    }
+                }
             }
         }
 

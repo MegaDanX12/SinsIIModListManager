@@ -168,8 +168,14 @@
   <data name="PresetAlreadyExistsErrorMessageBoxText" xml:space="preserve">
     <value>Esiste già un preset con questo nome.</value>
   </data>
+  <data name="PlaylistAlreadyExistsErrorMessageBoxText" xml:space="preserve">
+    <value>Esiste già una playlist con questo nome.</value>
+  </data>
   <data name="PresetAlreadyExistsErrorMessageCaption" xml:space="preserve">
     <value>Preset già esistente</value>
+  </data>
+  <data name="PlaylistAlreadyExistsErrorMessageCaption" xml:space="preserve">
+    <value>Playlist già esistente</value>
   </data>
   <data name="MainMenuPresetImportPreset" xml:space="preserve">
     <value>Importa preset</value>
@@ -305,7 +311,7 @@ Premere OK per indicare la cartella di installazione, premere Annulla per chiude
   <data name="MainMenuPresetCreatePlaylist" xml:space="preserve">
     <value>Crea playlist da preset</value>
   </data>
-  <data name="MainMenuPresetPlaylistCreateFromActivePreset" xml:space="preserve">
+  <data name="MainMenuPlaylistsCreateFromActivePreset" xml:space="preserve">
     <value>Crea playlist da preset attivo</value>
   </data>
   <data name="SettingsWindowTitle" xml:space="preserve">
@@ -358,5 +364,49 @@ Premere OK per indicare la cartella di installazione, premere Annulla per chiude
   </data>
   <data name="SettingsWindowPlaylistsGroupboxKeepPlaylistsSynced" xml:space="preserve">
     <value>Mantieni sincronizzate le playlist con il preset associato</value>
+  </data>
+  <data name="SettingsWindowPresetSaveGroupboxSaveOnPresetLoad" xml:space="preserve">
+    <value>Salva le mod attive al momento del caricamento di un preset</value>
+  </data>
+  <data name="MainMenuPlaylistsLoadPlaylist" xml:space="preserve">
+    <value>Carica playlist</value>
+  </data>
+  <data name="MainMenuPlaylistsConvertToPlaylist" xml:space="preserve">
+    <value>Converti preset in una playlist</value>
+  </data>
+  <data name="PlaylistsDataReadErrorMessage" xml:space="preserve">
+    <value>impossibile leggere i dati sulle playlist: </value>
+  </data>
+  <data name="AssociatedPlaylistAlreadyPresentWarningMessage" xml:space="preserve">
+    <value>Il preset ha già una playlist associata, sostituirla?</value>
+  </data>
+  <data name="AssociatedPlaylistAlreadyPresentWarningTitle" xml:space="preserve">
+    <value>Playlist già associata</value>
+  </data>
+  <data name="RenamePlaylistWindowTitle" xml:space="preserve">
+    <value>Rinomina playlist</value>
+  </data>
+  <data name="RenamePlaylistWindowPlaylistNameTextblock" xml:space="preserve">
+    <value>Nome playlist</value>
+  </data>
+  <data name="PlaylistAlreadyExistsWarningMessage" xml:space="preserve">
+    <value>Esiste già una playlist con questo nome.
+
+Premere OK per impostare un nuovo nome, premere Annulla per interrompere l'operazione.</value>
+  </data>
+  <data name="PresetConvertedMessageText" xml:space="preserve">
+    <value>Conversione eseguita.</value>
+  </data>
+  <data name="PresetConvertedMessageTitle" xml:space="preserve">
+    <value>Conversione preset</value>
+  </data>
+  <data name="PresetDataReadFailureErrorMessage" xml:space="preserve">
+    <value>impossibile leggere i dati sui preset: </value>
+  </data>
+  <data name="MainWIndowPresetTabAssociatedPlaylistTextblock" xml:space="preserve">
+    <value>Playlist associata:</value>
+  </data>
+  <data name="NoAssociatedPlaylistText" xml:space="preserve">
+    <value>Nessuna playlist associata</value>
   </data>
 </root>

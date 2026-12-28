@@ -166,10 +166,16 @@
     <value>The following mods are already active:</value>
   </data>
   <data name="PresetAlreadyExistsErrorMessageBoxText" xml:space="preserve">
-    <value>There already exists a present with this name.</value>
+    <value>There already exists a preset with this name.</value>
+  </data>
+  <data name="PlaylistAlreadyExistsErrorMessageBoxText" xml:space="preserve">
+    <value>There already exists a playlist with this name.</value>
   </data>
   <data name="PresetAlreadyExistsErrorMessageCaption" xml:space="preserve">
     <value>Preset already exists</value>
+  </data>
+  <data name="PlaylistAlreadyExistsErrorMessageCaption" xml:space="preserve">
+    <value>Playlist already exists</value>
   </data>
   <data name="MainMenuPresetImportPreset" xml:space="preserve">
     <value>Import preset</value>
@@ -199,7 +205,7 @@
     <value>Browse</value>
   </data>
   <data name="PresetAlreadyExistsNewNameWarningMessageBoxText" xml:space="preserve">
-    <value>There already exists a present with this name.
+    <value>There already exists a preset with this name.
 
 Press OK to set a new name, press Cancel to stop the import operation.</value>
   </data>
@@ -307,7 +313,7 @@ Press OK to provide the installation directory, press Cancel to close the progra
   <data name="MainMenuPresetCreatePlaylist" xml:space="preserve">
     <value>Create playlist from preset</value>
   </data>
-  <data name="MainMenuPresetPlaylistCreateFromActivePreset" xml:space="preserve">
+  <data name="MainMenuPlaylistsCreateFromActivePreset" xml:space="preserve">
     <value>Create playlist from active preset</value>
   </data>
   <data name="SettingsWindowTitle" xml:space="preserve">
@@ -360,5 +366,49 @@ Press OK to provide the installation directory, press Cancel to close the progra
   </data>
   <data name="SettingsWindowPlaylistsGroupboxKeepPlaylistsSynced" xml:space="preserve">
     <value>Keep the playlists synced with their associated preset</value>
+  </data>
+  <data name="SettingsWindowPresetSaveGroupboxSaveOnPresetLoad" xml:space="preserve">
+    <value>Save the active mods on loading of a preset</value>
+  </data>
+  <data name="MainMenuPlaylistsLoadPlaylist" xml:space="preserve">
+    <value>Load playlist</value>
+  </data>
+  <data name="MainMenuPlaylistsConvertToPlaylist" xml:space="preserve">
+    <value>Convert preset to a playlist</value>
+  </data>
+  <data name="PlaylistsDataReadErrorMessage" xml:space="preserve">
+    <value>unable to read playlists data: </value>
+  </data>
+  <data name="AssociatedPlaylistAlreadyPresentWarningMessage" xml:space="preserve">
+    <value>The preset is already associated with a playlist, replace it?</value>
+  </data>
+  <data name="AssociatedPlaylistAlreadyPresentWarningTitle" xml:space="preserve">
+    <value>Associated playlist already present</value>
+  </data>
+  <data name="RenamePlaylistWindowTitle" xml:space="preserve">
+    <value>Rename playlist</value>
+  </data>
+  <data name="RenamePlaylistWindowPlaylistNameTextblock" xml:space="preserve">
+    <value>Playlist name</value>
+  </data>
+  <data name="PlaylistAlreadyExistsWarningMessage" xml:space="preserve">
+    <value>There already exists a playlist with this name.
+
+Press OK to set a new name, press Cancel to stop the operation.</value>
+  </data>
+  <data name="PresetConvertedMessageText" xml:space="preserve">
+    <value>Conversion completed.</value>
+  </data>
+  <data name="PresetConvertedMessageTitle" xml:space="preserve">
+    <value>Preset conversion</value>
+  </data>
+  <data name="PresetDataReadFailureErrorMessage" xml:space="preserve">
+    <value>unable to read presets data: </value>
+  </data>
+  <data name="MainWIndowPresetTabAssociatedPlaylistTextblock" xml:space="preserve">
+    <value>Associated playlist:</value>
+  </data>
+  <data name="NoAssociatedPlaylistText" xml:space="preserve">
+    <value>No associated playlist</value>
   </data>
 </root>

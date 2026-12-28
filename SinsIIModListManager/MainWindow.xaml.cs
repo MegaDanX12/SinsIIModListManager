@@ -16,8 +16,15 @@ namespace SinsIIModListManager
     {
         public MainWindow()
         {
-            InitializeComponent();
-            Loaded += MainWindow_Loaded; ;
+            try
+            {
+                InitializeComponent();
+                Loaded += MainWindow_Loaded;
+            }
+            catch
+            {
+                Close();
+            }
         }
 
         private void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -165,7 +172,7 @@ namespace SinsIIModListManager
         /// </summary>
         /// <param name="windowType">Type of window to open.</param>
         /// <param name="viewmodel">Viewmodel instance.</param>
-        /// <returns>The return value of <see cref="Window.ShowDialog"/>.</returns>
+        /// <returns>Instance of <see cref="OpenWindowResult"/> that contains the message result.</returns>
         private OpenWindowResult OpenWindow(Type windowType, object? viewmodel)
         {
             Window window = (Window)Activator.CreateInstance(windowType)!;

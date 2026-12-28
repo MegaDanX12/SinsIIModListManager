@@ -6,8 +6,13 @@
         xmlns:local="clr-namespace:SinsIIModListManager.Views"
         xmlns:viewmodels="clr-namespace:SinsIIModListManager.ViewModels"
         xmlns:resources="clr-namespace:SinsIIModListManager.Resources"
+        xmlns:converters="clr-namespace:SinsIIModListManager.Converters"
         mc:Ignorable="d"
-        Title="{x:Static resources:Resources.SettingsWindowTitle}" WindowStartupLocation="CenterScreen" ResizeMode="NoResize" ShowInTaskbar="False" SizeToContent="WidthAndHeight" Height="442" MinWidth="800" MinHeight="450">
+        d:DataContext="{d:DesignInstance viewmodels:SettingsViewmodel}" Title="{x:Static resources:Resources.SettingsWindowTitle}" WindowStartupLocation="CenterScreen" ResizeMode="NoResize" ShowInTaskbar="False" SizeToContent="WidthAndHeight" Height="442" MinWidth="800" MinHeight="450">
+    <Window.Resources>
+        <converters:SaveOnEventsSettingConverter x:Key="SaveOnEventsConverter"/>
+        <converters:SaveAfterSettingConverter x:Key="SaveAfterConverter"/>
+    </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
@@ -23,34 +28,59 @@
                     <GroupBox Header="Mod.io">
                         <Grid>
                             <TextBlock TextWrapping="Wrap" Text="Mod.io API key" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,10,0,0"/>
-                            <TextBox TextWrapping="NoWrap" Text="" VerticalAlignment="Top" Margin="10,31,10,0" Height="25"/>
+                            <TextBox TextWrapping="NoWrap" Text="{Binding ModIoSettings.ApiKey, Mode=TwoWay}" VerticalAlignment="Top" Margin="10,31,10,0" Height="25"/>
                             <TextBlock HorizontalAlignment="Center" Margin="0,61,0,0" TextWrapping="Wrap" Text="{x:Static resources:Resources.SettingsWindowModioGroupboxApiAddressTextblock}" VerticalAlignment="Top"/>
-                            <TextBox Margin="10,82,10,10" TextWrapping="Wrap" Text="" VerticalAlignment="Top" Height="25"/>
+                            <TextBox Margin="10,82,10,10" TextWrapping="Wrap" Text="{Binding ModIoSettings.ApiAddress, Mode=TwoWay}" VerticalAlignment="Top" Height="25"/>
                         </Grid>
                     </GroupBox>
                     <GroupBox Header="{x:Static resources:Resources.SettingsWindowSaveGroupboxTitle}" Grid.Row="1">
                         <Grid>
-                            <CheckBox Content="{x:Static resources:Resources.SettingsWindowSaveGroupboxSaveOnCloseCheckbox}" HorizontalAlignment="Left" Margin="10,10,0,0" VerticalAlignment="Top"/>
+                            <CheckBox IsChecked="{Binding ActiveModsSaveSettings.SaveOnClosing, Mode=TwoWay}" Content="{x:Static resources:Resources.SettingsWindowSaveGroupboxSaveOnCloseCheckbox}" HorizontalAlignment="Left" Margin="10,10,0,0" VerticalAlignment="Top"/>
                             <TextBlock HorizontalAlignment="Center" Margin="10,30,0,0" TextWrapping="Wrap" Text="{x:Static resources:Resources.SettingsWindowSaveGroupboxSaveEventsTextblock}" VerticalAlignment="Top"/>
                             <ListBox Margin="10,51,10,142" Height="68">
                                 <ListBoxItem>
-                                    <CheckBox Content="{x:Static resources:Resources.SettingsWindowSaveGroupboxEventsListboxMoveEvent}"/>
+                                    <CheckBox IsChecked="{Binding ActiveModsSaveSettings.SaveOnEvents, Mode=TwoWay, Converter={StaticResource SaveOnEventsConverter}, ConverterParameter=activeMoveMod}" Content="{x:Static resources:Resources.SettingsWindowSaveGroupboxEventsListboxMoveEvent}"/>
                                 </ListBoxItem>
                                 <ListBoxItem>
-                                    <CheckBox Content="{x:Static resources:Resources.SettingsWindowSaveGroupboxEventsListboxAddEvent}"/>
+                                    <CheckBox IsChecked="{Binding ActiveModsSaveSettings.SaveOnEvents, Mode=TwoWay, Converter={StaticResource SaveOnEventsConverter}, ConverterParameter=activeAddMod}" Content="{x:Static resources:Resources.SettingsWindowSaveGroupboxEventsListboxAddEvent}"/>
                                 </ListBoxItem>
                                 <ListBoxItem>
-                                    <CheckBox Content="{x:Static resources:Resources.SettingsWindowSaveGroupboxEventsListboxRemoveEvent}"/>
+                                    <CheckBox IsChecked="{Binding ActiveModsSaveSettings.SaveOnEvents, Mode=TwoWay, Converter={StaticResource SaveOnEventsConverter}, ConverterParameter=activeRemoveMod}" Content="{x:Static resources:Resources.SettingsWindowSaveGroupboxEventsListboxRemoveEvent}"/>
                                 </ListBoxItem>
                             </ListBox>
                             <TextBlock HorizontalAlignment="Left" Margin="10,125,0,0" TextWrapping="Wrap" Text="{x:Static resources:Resources.SettingsWindowSaveGroupboxSaveEveryTextblock}" VerticalAlignment="Top"/>
-                            <ComboBox HorizontalAlignment="Left" Margin="10,146,0,0" VerticalAlignment="Top" Width="120" SelectedIndex="0">
+                            <ComboBox SelectedIndex="{Binding ActiveModsSaveSettings.SaveAfterMinutes, Mode=TwoWay, Converter={StaticResource SaveAfterConverter}}" HorizontalAlignment="Left" Margin="10,146,0,0" VerticalAlignment="Top" Width="120">
                                 <ComboBoxItem Content="{x:Static resources:Resources.DisabledText}"/>
-                                <ComboBoxItem Content="{x:Static resources:Resources.MinuteText}" ContentStringFormat="{}1 {0}"/>
-                                <ComboBoxItem Content="{x:Static resources:Resources.MinutesText}" ContentStringFormat="{}2 {0}"/>
-                                <ComboBoxItem Content="{x:Static resources:Resources.MinutesText}" ContentStringFormat="{}3 {0}"/>
-                                <ComboBoxItem Content="{x:Static resources:Resources.MinutesText}" ContentStringFormat="{}5 {0}"/>
-                                <ComboBoxItem Content="{x:Static resources:Resources.MinutesText}" ContentStringFormat="{}10 {0}"/>
+                                <ComboBoxItem>
+                                    <TextBlock>
+                                        <Run Text="1"/>
+                                        <Run Text="{x:Static resources:Resources.MinuteText}"/>
+                                    </TextBlock>
+                                </ComboBoxItem>
+                                <ComboBoxItem>
+                                    <TextBlock>
+                                        <Run Text="2"/>
+                                        <Run Text="{x:Static resources:Resources.MinutesText}"/>
+                                    </TextBlock>
+                                </ComboBoxItem>
+                                <ComboBoxItem>
+                                    <TextBlock>
+                                        <Run Text="3"/>
+                                        <Run Text="{x:Static resources:Resources.MinutesText}"/>
+                                    </TextBlock>
+                                </ComboBoxItem>
+                                <ComboBoxItem>
+                                    <TextBlock>
+                                        <Run Text="5"/>
+                                        <Run Text="{x:Static resources:Resources.MinutesText}"/>
+                                    </TextBlock>
+                                </ComboBoxItem>
+                                <ComboBoxItem>
+                                    <TextBlock>
+                                        <Run Text="10"/>
+                                        <Run Text="{x:Static resources:Resources.MinutesText}"/>
+                                    </TextBlock>
+                                </ComboBoxItem>
                             </ComboBox>
                         </Grid>
                     </GroupBox>
@@ -64,41 +94,67 @@
                     </Grid.RowDefinitions>
                     <GroupBox Header="{x:Static resources:Resources.SettingsWindowSaveGroupboxTitle}">
                         <Grid>
-                            <CheckBox Content="{x:Static resources:Resources.SettingsWindowSaveGroupboxSaveOnCloseCheckbox}" HorizontalAlignment="Left" Margin="10,10,0,0" VerticalAlignment="Top"/>
-                            <TextBlock HorizontalAlignment="Center" Margin="10,30,0,0" TextWrapping="Wrap" Text="{x:Static resources:Resources.SettingsWindowSaveGroupboxSaveEventsTextblock}" VerticalAlignment="Top"/>
-                            <ListBox Margin="10,51,10,39" Height="68">
+                            <CheckBox IsChecked="{Binding PresetModsSaveSettings.SaveOnClosing}" Content="{x:Static resources:Resources.SettingsWindowSaveGroupboxSaveOnCloseCheckbox}" HorizontalAlignment="Left" Margin="10,10,0,0" VerticalAlignment="Top"/>
+                            <TextBlock HorizontalAlignment="Center" Margin="0,50,0,0" TextWrapping="Wrap" Text="{x:Static resources:Resources.SettingsWindowSaveGroupboxSaveEventsTextblock}" VerticalAlignment="Top"/>
+                            <ListBox Margin="10,71,5,58" Height="68">
                                 <ListBoxItem>
-                                    <CheckBox Content="{x:Static resources:Resources.SettingsWindowSaveGroupboxEventsListboxMoveEvent}"/>
+                                    <CheckBox IsChecked="{Binding PresetModsSaveSettings.SaveOnEvents, Mode=TwoWay, Converter={StaticResource SaveOnEventsConverter}, ConverterParameter=presetMoveMod}" Content="{x:Static resources:Resources.SettingsWindowSaveGroupboxEventsListboxMoveEvent}"/>
                                 </ListBoxItem>
                                 <ListBoxItem>
-                                    <CheckBox Content="{x:Static resources:Resources.SettingsWindowSaveGroupboxEventsListboxAddEvent}"/>
+                                    <CheckBox IsChecked="{Binding PresetModsSaveSettings.SaveOnEvents, Mode=TwoWay, Converter={StaticResource SaveOnEventsConverter}, ConverterParameter=presetAddMod}" Content="{x:Static resources:Resources.SettingsWindowSaveGroupboxEventsListboxAddEvent}"/>
                                 </ListBoxItem>
                                 <ListBoxItem>
-                                    <CheckBox Content="{x:Static resources:Resources.SettingsWindowSaveGroupboxEventsListboxRemoveEvent}"/>
+                                    <CheckBox IsChecked="{Binding PresetModsSaveSettings.SaveOnEvents, Mode=TwoWay, Converter={StaticResource SaveOnEventsConverter}, ConverterParameter=presetRemoveMod}" Content="{x:Static resources:Resources.SettingsWindowSaveGroupboxEventsListboxRemoveEvent}"/>
                                 </ListBoxItem>
                             </ListBox>
-                            <TextBlock HorizontalAlignment="Left" Margin="10,125,0,0" TextWrapping="Wrap" Text="{x:Static resources:Resources.SettingsWindowSaveGroupboxSaveEveryTextblock}" VerticalAlignment="Top"/>
-                            <ComboBox HorizontalAlignment="Left" Margin="10,146,0,0" VerticalAlignment="Top" Width="120" SelectedIndex="0">
+                            <TextBlock HorizontalAlignment="Left" Margin="11,144,0,0" TextWrapping="Wrap" Text="{x:Static resources:Resources.SettingsWindowSaveGroupboxSaveEveryTextblock}" VerticalAlignment="Top"/>
+                            <ComboBox SelectedIndex="{Binding PresetModsSaveSettings.SaveAfterMinutes, Mode=TwoWay, Converter={StaticResource SaveAfterConverter}}" HorizontalAlignment="Left" Margin="10,165,0,0" VerticalAlignment="Top" Width="120">
                                 <ComboBoxItem Content="{x:Static resources:Resources.DisabledText}"/>
-                                <ComboBoxItem Content="{x:Static resources:Resources.MinuteText}" ContentStringFormat="{}1 {0}"/>
-                                <ComboBoxItem Content="{x:Static resources:Resources.MinutesText}" ContentStringFormat="{}2 {0}"/>
-                                <ComboBoxItem Content="{x:Static resources:Resources.MinutesText}" ContentStringFormat="{}3 {0}"/>
-                                <ComboBoxItem Content="{x:Static resources:Resources.MinutesText}" ContentStringFormat="{}5 {0}"/>
-                                <ComboBoxItem Content="{x:Static resources:Resources.MinutesText}" ContentStringFormat="{}10 {0}"/>
+                                <ComboBoxItem>
+                                    <TextBlock>
+                                        <Run Text="1"/>
+                                        <Run Text="{x:Static resources:Resources.MinuteText}"/>
+                                    </TextBlock>
+                                </ComboBoxItem>
+                                <ComboBoxItem>
+                                    <TextBlock>
+                                        <Run Text="2"/>
+                                        <Run Text="{x:Static resources:Resources.MinutesText}"/>
+                                    </TextBlock>
+                                </ComboBoxItem>
+                                <ComboBoxItem>
+                                    <TextBlock>
+                                        <Run Text="3"/>
+                                        <Run Text="{x:Static resources:Resources.MinutesText}"/>
+                                    </TextBlock>
+                                </ComboBoxItem>
+                                <ComboBoxItem>
+                                    <TextBlock>
+                                        <Run Text="5"/>
+                                        <Run Text="{x:Static resources:Resources.MinutesText}"/>
+                                    </TextBlock>
+                                </ComboBoxItem>
+                                <ComboBoxItem>
+                                    <TextBlock>
+                                        <Run Text="10"/>
+                                        <Run Text="{x:Static resources:Resources.MinutesText}"/>
+                                    </TextBlock>
+                                </ComboBoxItem>
                             </ComboBox>
+                            <CheckBox IsChecked="{Binding PresetModsSaveSettings.SaveOnPresetLoad}" Content="{x:Static resources:Resources.SettingsWindowPresetSaveGroupboxSaveOnPresetLoad}" HorizontalAlignment="Left" Margin="10,30,0,0" VerticalAlignment="Top"/>
                         </Grid>
                     </GroupBox>
                     <GroupBox Grid.Row="1" Header="Playlists">
                         <Grid>
-                            <CheckBox Content="{x:Static resources:Resources.SettingsWindowPlaylistsGroupboxNewPresetsAsPlaylists}" HorizontalAlignment="Left" Margin="10,10,0,0" VerticalAlignment="Top"/>
-                            <CheckBox Content="{x:Static resources:Resources.SettingsWindowPlaylistsGroupboxLoadGamePlaylists}" HorizontalAlignment="Left" Margin="10,30,0,0" VerticalAlignment="Top"/>
-                            <CheckBox Content="{x:Static resources:Resources.SettingsWindowPlaylistsGroupboxKeepPlaylistsSynced}" HorizontalAlignment="Left" Margin="10,50,0,0" VerticalAlignment="Top"/>
+                            <CheckBox IsChecked="{Binding PlaylistsSettings.NewPresetsAsPlaylists}" Content="{x:Static resources:Resources.SettingsWindowPlaylistsGroupboxNewPresetsAsPlaylists}" HorizontalAlignment="Left" Margin="10,10,0,0" VerticalAlignment="Top"/>
+                            <CheckBox IsChecked="{Binding PlaylistsSettings.LoadPlaylistsAsPresets}" Content="{x:Static resources:Resources.SettingsWindowPlaylistsGroupboxLoadGamePlaylists}" HorizontalAlignment="Left" Margin="10,30,0,0" VerticalAlignment="Top"/>
+                            <CheckBox IsChecked="{Binding PlaylistsSettings.SyncPlaylistsWithAssociatedPreset}" Content="{x:Static resources:Resources.SettingsWindowPlaylistsGroupboxKeepPlaylistsSynced}" HorizontalAlignment="Left" Margin="10,50,0,0" VerticalAlignment="Top"/>
                         </Grid>
                     </GroupBox>
                 </Grid>
             </TabItem>
         </TabControl>
-        <Button Content="{x:Static resources:Resources.ApplyButton}" HorizontalAlignment="Left" Margin="10,10,0,10" Grid.Row="1" VerticalAlignment="Top" MinWidth="75" MinHeight="25"/>
+        <Button Command="{Binding ApplySettingsConfirmCommand}" Content="{x:Static resources:Resources.ApplyButton}" HorizontalAlignment="Left" Margin="10,10,0,10" Grid.Row="1" VerticalAlignment="Top" MinWidth="75" MinHeight="25"/>
         <Button Content="{x:Static resources:Resources.CancelButton}" HorizontalAlignment="Right" Margin="0,10,10,10" Grid.Row="1" VerticalAlignment="Top" MinWidth="75" MinHeight="25" Click="Button_Click"/>
     </Grid>
 </Window>

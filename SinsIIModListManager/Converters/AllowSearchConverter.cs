@@ -14,7 +14,7 @@ namespace SinsIIModListManager.Converters
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            GetViewmodelInstanceMessage message = new();
+            GetViewmodelInstanceMessage message = new(typeof(MainViewmodel));
             MainViewmodel vm = (MainViewmodel)(ViewmodelBase)Utils.CrossViewmodelMessenger.Send(message);
             if (vm.IsGameRunning)
             {

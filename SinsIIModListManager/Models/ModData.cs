@@ -67,6 +67,21 @@ namespace SinsIIModListManager.Models
         /// <summary>
         /// Initializes a new instance of <see cref="ModData"/>.
         /// </summary>
+        /// <param name="mod"><see cref="ActiveMod"/> instance associated with the mod.</param>
+        /// <param name="modPath">Path to the mod.</param>
+        /// <param name="modLogoUrl">Url of mod logo.</param>
+        public ModData(ActiveMod mod, string modPath, string modLogoUrl)
+        {
+            ModId = mod.Id;
+            ModName = mod.DisplayName;
+            ModPath = modPath;
+            ModLogoUrl = modLogoUrl;
+            Version = mod.DisplayVersion;
+        }
+
+        /// <summary>
+        /// Initializes a new instance of <see cref="ModData"/>.
+        /// </summary>
         /// <remarks>Used for json deserialization.</remarks>
         public ModData()
         {

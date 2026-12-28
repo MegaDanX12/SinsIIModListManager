@@ -20,7 +20,7 @@ namespace SinsIIModListManager
         {
             Log.Error($"Process events subscription error: {error.Message}");
             Log.Debug("Resubscribing to events...");
-            GetViewmodelInstanceMessage message = new();
+            GetViewmodelInstanceMessage message = new(typeof(MainViewmodel));
             MainViewmodel vm = (MainViewmodel)(ViewmodelBase)Utils.CrossViewmodelMessenger.Send(message);
             vm.SubscribeToProcessEvents(true);
         }
@@ -29,14 +29,14 @@ namespace SinsIIModListManager
         {
             if (value.Instance.CimSystemProperties.ClassName is "__InstanceCreationEvent")
             {
-                GetViewmodelInstanceMessage message = new();
+                GetViewmodelInstanceMessage message = new(typeof(MainViewmodel));
                 MainViewmodel vm = (MainViewmodel)(ViewmodelBase)Utils.CrossViewmodelMessenger.Send(message);
                 vm.IsGameRunning = true;
                 //_ = MessageBox.Show(Resources.Resources.GameStartDetectedWarningMessageBoxText, Resources.Resources.GameRunningWarningMessageBoxTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             else if (value.Instance.CimSystemProperties.ClassName is "__InstanceDeletionEvent")
             {
-                GetViewmodelInstanceMessage message = new();
+                GetViewmodelInstanceMessage message = new(typeof(MainViewmodel));
                 MainViewmodel vm = (MainViewmodel)(ViewmodelBase)Utils.CrossViewmodelMessenger.Send(message);
                 vm.IsGameRunning = false;
             }

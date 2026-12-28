@@ -3,7 +3,7 @@
     /// <summary>
     /// Application settings.
     /// </summary>
-    public static class Settings
+    public class Settings
     {
         /// <summary>
         /// Save events.
@@ -20,21 +20,21 @@
         /// <summary>
         /// Mod.io API settings.
         /// </summary>
-        public static ModIoSettings ModIoSettings { get; set; } = new();
+        public ModIoSettings ModIoSettings { get; set; } = new();
 
         /// <summary>
         /// Save settings for active mods list.
         /// </summary>
-        public static ActiveModsSaveSettings ActiveModsSaveSettings { get; set; } = new();
+        public ActiveModsSaveSettings ActiveModsSaveSettings { get; set; } = new();
 
         /// <summary>
         /// Save settings for preset mods list.
         /// </summary>
-        public static PresetModsSaveSettings PresetModsSaveSettings { get; set;} = new();
+        public PresetModsSaveSettings PresetModsSaveSettings { get; set;} = new();
 
         /// <summary>
         /// Playlist settings.
         /// </summary>
-        public static PlaylistsSettings PlaylistsSettings { get; set; } = new();
+        public PlaylistsSettings PlaylistsSettings { get; set; } = new();
     }
 }

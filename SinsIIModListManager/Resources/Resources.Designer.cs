@@ -180,6 +180,24 @@ namespace SinsIIModListManager.Resources {
         }
         
         /// <summary>
+        ///   Cerca una stringa localizzata simile a Il preset ha già una playlist associata, sostituirla?.
+        /// </summary>
+        public static string AssociatedPlaylistAlreadyPresentWarningMessage {
+            get {
+                return ResourceManager.GetString("AssociatedPlaylistAlreadyPresentWarningMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Playlist già associata.
+        /// </summary>
+        public static string AssociatedPlaylistAlreadyPresentWarningTitle {
+            get {
+                return ResourceManager.GetString("AssociatedPlaylistAlreadyPresentWarningTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Cerca una stringa localizzata simile a Impossibile recuperare la lista di mod disponibili: .
         /// </summary>
         public static string AvailableModsReadFailureErrorMessage {
@@ -393,6 +411,33 @@ namespace SinsIIModListManager.Resources {
         }
         
         /// <summary>
+        ///   Cerca una stringa localizzata simile a Converti preset in una playlist.
+        /// </summary>
+        public static string MainMenuPlaylistsConvertToPlaylist {
+            get {
+                return ResourceManager.GetString("MainMenuPlaylistsConvertToPlaylist", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Crea playlist da preset attivo.
+        /// </summary>
+        public static string MainMenuPlaylistsCreateFromActivePreset {
+            get {
+                return ResourceManager.GetString("MainMenuPlaylistsCreateFromActivePreset", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Carica playlist.
+        /// </summary>
+        public static string MainMenuPlaylistsLoadPlaylist {
+            get {
+                return ResourceManager.GetString("MainMenuPlaylistsLoadPlaylist", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Cerca una stringa localizzata simile a Crea preset da mod attive.
         /// </summary>
         public static string MainMenuPresetCreateFromActive {
@@ -456,20 +501,20 @@ namespace SinsIIModListManager.Resources {
         }
         
         /// <summary>
-        ///   Cerca una stringa localizzata simile a Crea playlist da preset attivo.
-        /// </summary>
-        public static string MainMenuPresetPlaylistCreateFromActivePreset {
-            get {
-                return ResourceManager.GetString("MainMenuPresetPlaylistCreateFromActivePreset", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Cerca una stringa localizzata simile a Impostazioni.
         /// </summary>
         public static string MainMenuSettings {
             get {
                 return ResourceManager.GetString("MainMenuSettings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Playlist associata:.
+        /// </summary>
+        public static string MainWIndowPresetTabAssociatedPlaylistTextblock {
+            get {
+                return ResourceManager.GetString("MainWIndowPresetTabAssociatedPlaylistTextblock", resourceCulture);
             }
         }
         
@@ -548,6 +593,15 @@ namespace SinsIIModListManager.Resources {
         }
         
         /// <summary>
+        ///   Cerca una stringa localizzata simile a Nessuna playlist associata.
+        /// </summary>
+        public static string NoAssociatedPlaylistText {
+            get {
+                return ResourceManager.GetString("NoAssociatedPlaylistText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Cerca una stringa localizzata simile a Nessun preset è stato selezionato..
         /// </summary>
         public static string NoPresetSelectedErrorMessage {
@@ -562,6 +616,44 @@ namespace SinsIIModListManager.Resources {
         public static string NoPresetSelectedErrorTitle {
             get {
                 return ResourceManager.GetString("NoPresetSelectedErrorTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Esiste già una playlist con questo nome..
+        /// </summary>
+        public static string PlaylistAlreadyExistsErrorMessageBoxText {
+            get {
+                return ResourceManager.GetString("PlaylistAlreadyExistsErrorMessageBoxText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Playlist già esistente.
+        /// </summary>
+        public static string PlaylistAlreadyExistsErrorMessageCaption {
+            get {
+                return ResourceManager.GetString("PlaylistAlreadyExistsErrorMessageCaption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Esiste già una playlist con questo nome.
+        ///
+        ///Premere OK per impostare un nuovo nome, premere Annulla per interrompere l&apos;operazione..
+        /// </summary>
+        public static string PlaylistAlreadyExistsWarningMessage {
+            get {
+                return ResourceManager.GetString("PlaylistAlreadyExistsWarningMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a impossibile leggere i dati sulle playlist: .
+        /// </summary>
+        public static string PlaylistsDataReadErrorMessage {
+            get {
+                return ResourceManager.GetString("PlaylistsDataReadErrorMessage", resourceCulture);
             }
         }
         
@@ -591,6 +683,33 @@ namespace SinsIIModListManager.Resources {
         public static string PresetAlreadyExistsNewNameWarningMessageBoxText {
             get {
                 return ResourceManager.GetString("PresetAlreadyExistsNewNameWarningMessageBoxText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Conversione eseguita..
+        /// </summary>
+        public static string PresetConvertedMessageText {
+            get {
+                return ResourceManager.GetString("PresetConvertedMessageText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Conversione preset.
+        /// </summary>
+        public static string PresetConvertedMessageTitle {
+            get {
+                return ResourceManager.GetString("PresetConvertedMessageTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a impossibile leggere i dati sui preset: .
+        /// </summary>
+        public static string PresetDataReadFailureErrorMessage {
+            get {
+                return ResourceManager.GetString("PresetDataReadFailureErrorMessage", resourceCulture);
             }
         }
         
@@ -642,6 +761,24 @@ namespace SinsIIModListManager.Resources {
         }
         
         /// <summary>
+        ///   Cerca una stringa localizzata simile a Nome playlist.
+        /// </summary>
+        public static string RenamePlaylistWindowPlaylistNameTextblock {
+            get {
+                return ResourceManager.GetString("RenamePlaylistWindowPlaylistNameTextblock", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Rinomina playlist.
+        /// </summary>
+        public static string RenamePlaylistWindowTitle {
+            get {
+                return ResourceManager.GetString("RenamePlaylistWindowTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Cerca una stringa localizzata simile a Impossibile leggere le impostazioni di gioco: .
         /// </summary>
         public static string SettingsReadFailureErrorMessage {
@@ -683,6 +820,15 @@ namespace SinsIIModListManager.Resources {
         public static string SettingsWindowPlaylistsGroupboxNewPresetsAsPlaylists {
             get {
                 return ResourceManager.GetString("SettingsWindowPlaylistsGroupboxNewPresetsAsPlaylists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Cerca una stringa localizzata simile a Salva le mod attive al momento del caricamento di un preset.
+        /// </summary>
+        public static string SettingsWindowPresetSaveGroupboxSaveOnPresetLoad {
+            get {
+                return ResourceManager.GetString("SettingsWindowPresetSaveGroupboxSaveOnPresetLoad", resourceCulture);
             }
         }
         

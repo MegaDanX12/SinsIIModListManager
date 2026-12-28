@@ -88,8 +88,8 @@ namespace SinsIIModListManager.ViewModels
         [RelayCommand(CanExecute = nameof(CanConfirmImportExport))]
         private void ImportExportPresetConfirm()
         {
-            GetViewmodelInstanceMessage mainVMInstanceMessage = new();
-            MainViewmodel mainVm = (MainViewmodel)Utils.CrossViewmodelMessenger.Send(mainVMInstanceMessage);
+            GetViewmodelInstanceMessage mainVMInstanceMessage = new(typeof(MainViewmodel));
+            MainViewmodel mainVm = (MainViewmodel)(ViewmodelBase)Utils.CrossViewmodelMessenger.Send(mainVMInstanceMessage);
             if (!mainVm.IsGameRunning)
             {
                 if (_operation is "import" && string.IsNullOrWhiteSpace(PresetName))

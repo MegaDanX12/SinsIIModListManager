@@ -15,7 +15,7 @@ namespace SinsIIModListManager.Converters
             int count = (int)value;
             if (param.StartsWith("move"))
             {
-                GetViewmodelInstanceMessage message = new();
+                GetViewmodelInstanceMessage message = new(typeof(MainViewmodel));
                 MainViewmodel vm = (MainViewmodel)(ViewmodelBase)Utils.CrossViewmodelMessenger.Send(message);
                 if (param is "moveActive" && vm!.ActiveModsSearching)
                 {

@@ -11,12 +11,6 @@ namespace SinsIIModListManager.Models
         /// Playlists.
         /// </summary>
         [JsonPropertyName("playlists")]
-        public Playlist[]? Playlists;
-
-        /// <summary>
-        /// Mod ids.
-        /// </summary>
-        [JsonPropertyName("user_owned_subscription_ids")]
-        public int[]? UserOwnedSubscriptionIds;
+        public Playlist[]? Playlists { get; set; }
     }
 }
