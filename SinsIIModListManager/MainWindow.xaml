@@ -101,7 +101,13 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Image Grid.Column="0" Source="{Binding ModLogoUrl}" MaxWidth="120"/>
-                        <TextBlock Grid.Column="1" Text="{Binding ModName}" VerticalAlignment="Center" FontSize="16" HorizontalAlignment="Center"/>
+                        <Label VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Grid.Column="1" Content="{Binding ModName}" VerticalAlignment="Stretch" FontSize="16" HorizontalAlignment="Stretch">
+                            <i:Interaction.Triggers>
+                                <i:EventTrigger EventName="MouseDoubleClick">
+                                    <i:InvokeCommandAction Command="{Binding ElementName=MainApplicationWindow, Path=DataContext.AddModGenericCommand}" CommandParameter="add"/>
+                                </i:EventTrigger>
+                            </i:Interaction.Triggers>
+                        </Label>
                     </Grid>
                 </DataTemplate>
             </ListView.ItemTemplate>
@@ -147,7 +153,13 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <Image Grid.Column="0" Source="{Binding ModLogoUrl}" MaxWidth="120"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding ModName}" VerticalAlignment="Center" FontSize="16" HorizontalAlignment="Center"/>
+                                    <Label Grid.Column="1" Content="{Binding ModName}" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" FontSize="16">
+                                        <i:Interaction.Triggers>
+                                            <i:EventTrigger EventName="MouseDoubleClick">
+                                                <i:InvokeCommandAction Command="{Binding ElementName=MainApplicationWindow, Path=DataContext.RemoveModCommand}" CommandParameter="remove"/>
+                                            </i:EventTrigger>
+                                        </i:Interaction.Triggers>
+                                    </Label>
                                 </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>
@@ -219,7 +231,13 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <Image Grid.Column="0" Source="{Binding ModLogoUrl}" MaxWidth="120"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding ModName}" VerticalAlignment="Center" FontSize="16" HorizontalAlignment="Center"/>
+                                    <Label Grid.Column="1" Content="{Binding ModName}" VerticalAlignment="Stretch" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" FontSize="16" HorizontalAlignment="Stretch">
+                                        <i:Interaction.Triggers>
+                                            <i:EventTrigger EventName="MouseDoubleClick">
+                                                <i:InvokeCommandAction Command="{Binding ElementName=MainApplicationWindow, Path=DataContext.RemoveModCommand}" CommandParameter="presetRemove"/>
+                                            </i:EventTrigger>
+                                        </i:Interaction.Triggers>
+                                    </Label>
                                 </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>

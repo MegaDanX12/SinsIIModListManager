@@ -218,6 +218,8 @@ namespace SinsIIModListManager.ViewModels
                         Log.Debug($"User provided game directory: {gameDirectory.FullName}");
                         if (gameDirectory.EnumerateFiles("*.exe", SearchOption.TopDirectoryOnly).Any(file => file.Name is "sins2.exe"))
                         {
+                            _appSettings!.GameInstallPath = gameDirectory.FullName;
+                            SaveSettings();
                             Log.Debug("Game executable found, initializing application...");
                             InitializationSuccess = Initialize();
                             if (InitializationSuccess)
@@ -547,80 +549,16 @@ namespace SinsIIModListManager.ViewModels
         /// Detects if the game is installed.
         /// </summary>
         /// <returns><see langword="true"/> is the game is found, otherwise <see langword="false"/>.</returns>
-        private static bool FindGame()
+        private bool FindGame()
         {
-            #region Epic Games Launcher (legacy)
-            Log.Debug("Looking for Epic Games Launcher (legacy)...");
-            RegistryKey? uninstallKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall");
-            RegistryKey? applicationKey;
-            string? gamePath = null;
             bool gameFound = false;
-            if (uninstallKey is not null)
+            if (string.IsNullOrWhiteSpace(_appSettings.GameInstallPath))
             {
-                List<string> subkeysOpenFailure = [];
-                foreach (string subkey in uninstallKey.GetSubKeyNames())
-                {
-                    applicationKey = uninstallKey.OpenSubKey(subkey);
-                    if (applicationKey is not null)
-                    {
-                        string? displayName = (string?)applicationKey.GetValue("DisplayName");
-                        applicationKey.Dispose();
-                        if (!string.IsNullOrWhiteSpace(displayName) && displayName is "Epic Games Launcher")
-                        {
-                            Log.Debug("Launcher found");
-                            Log.Debug("Reading installed apps manifests...");
-                            DirectoryInfo manifestsDirectory = new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"Epic\EpicGamesLauncher\Data\Manifests"));
-                            if (manifestsDirectory.Exists)
-                            {
-                                foreach (FileInfo file in manifestsDirectory.EnumerateFiles("*.item", SearchOption.TopDirectoryOnly))
-                                {
-                                    using FileStream installInfoFileStream = new(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                                    using JsonDocument installInfoJson = JsonDocument.Parse(installInfoFileStream);
-                                    if (installInfoJson.RootElement.TryGetProperty("DisplayName", out JsonElement value))
-                                    {
-                                        string? elementValue = value.GetString();
-                                        if (!string.IsNullOrWhiteSpace(elementValue) && elementValue is "Sins of a Solar Empire 2")
-                                        {
-                                            gameFound = true;
-                                            Log.Information("Game installation found on Epic Games Launcher");
-                                            if (installInfoJson.RootElement.TryGetProperty("InstallLocation", out value))
-                                            {
-                                                elementValue = value.GetString();
-                                                if (!string.IsNullOrWhiteSpace(elementValue))
-                                                {
-                                                    gamePath = elementValue;
-                                                    Log.Debug($"Game path: {gamePath}");
-                                                }
-                                            }
-                                            break;
-                                        }
-                                    }
-                                }
-                            }
-                            else
-                            {
-                                Log.Error("Failed to find game: manifests directory missing");
-                            }
-                            break;
-                        }
-                    }
-                    else
-                    {
-                        subkeysOpenFailure.Add(subkey);
-                    }
-                }
-                uninstallKey.Dispose();
-            }
-            else
-            {
-                Log.Error("Failed to list installed applications: could not open registry key");
-            }
-            #endregion
-            #region Epic Games Launcher
-            if (!gameFound)
-            {
-                Log.Debug("Looking for Epic Games Launcher...");
-                uninstallKey = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall");
+                #region Epic Games Launcher (legacy)
+                Log.Debug("Looking for Epic Games Launcher (legacy)...");
+                RegistryKey? uninstallKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall");
+                RegistryKey? applicationKey;
+                string? gamePath = null;
                 if (uninstallKey is not null)
                 {
                     List<string> subkeysOpenFailure = [];
@@ -634,41 +572,39 @@ namespace SinsIIModListManager.ViewModels
                             if (!string.IsNullOrWhiteSpace(displayName) && displayName is "Epic Games Launcher")
                             {
                                 Log.Debug("Launcher found");
-                                Log.Debug("Reading installations file...");
-                                string installationsFilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"com.epicgames.eglv2\installations.jsonl");
-                                if (File.Exists(installationsFilePath))
+                                Log.Debug("Reading installed apps manifests...");
+                                DirectoryInfo manifestsDirectory = new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"Epic\EpicGamesLauncher\Data\Manifests"));
+                                if (manifestsDirectory.Exists)
                                 {
-                                    try
+                                    foreach (FileInfo file in manifestsDirectory.EnumerateFiles("*.item", SearchOption.TopDirectoryOnly))
                                     {
-                                        using StreamReader reader = new(installationsFilePath, Encoding.UTF8);
-                                        using JsonDocument metadata = JsonDocument.Parse(reader.ReadLine()!);
-                                        JsonDocument entry;
-                                        for (byte i = 0; i < metadata.RootElement.GetProperty("entries").GetByte(); i++)
+                                        using FileStream installInfoFileStream = new(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                                        using JsonDocument installInfoJson = JsonDocument.Parse(installInfoFileStream);
+                                        if (installInfoJson.RootElement.TryGetProperty("DisplayName", out JsonElement value))
                                         {
-                                            entry = JsonDocument.Parse(reader.ReadLine()!);
-                                            if (entry.RootElement.GetProperty("complete").GetBoolean() &&
-                                                entry.RootElement.GetProperty("launchExecutable").GetString() is "sins2.exe")
+                                            string? elementValue = value.GetString();
+                                            if (!string.IsNullOrWhiteSpace(elementValue) && elementValue is "Sins of a Solar Empire 2")
                                             {
                                                 gameFound = true;
                                                 Log.Information("Game installation found on Epic Games Launcher");
-                                                gamePath = entry.RootElement.GetProperty("dir").GetString();
-                                                Log.Debug($"Game path: {gamePath}");
+                                                if (installInfoJson.RootElement.TryGetProperty("InstallLocation", out value))
+                                                {
+                                                    elementValue = value.GetString();
+                                                    if (!string.IsNullOrWhiteSpace(elementValue))
+                                                    {
+                                                        gamePath = elementValue;
+                                                        Log.Debug($"Game path: {gamePath}");
+                                                        _appSettings.GameInstallPath = gamePath;
+                                                    }
+                                                }
                                                 break;
                                             }
-                                        }
-                                    }
-                                    catch (Exception ex)
-                                    {
-                                        Log.Error($"Failed to read installations file: {ex.Message}");
-                                        if (!string.IsNullOrWhiteSpace(ex.StackTrace))
-                                        {
-                                            Log.Error(ex.StackTrace);
                                         }
                                     }
                                 }
                                 else
                                 {
-                                    Log.Error("Unable to find game: installations file missing");
+                                    Log.Error("Failed to find game: manifests directory missing");
                                 }
                                 break;
                             }
@@ -684,32 +620,110 @@ namespace SinsIIModListManager.ViewModels
                 {
                     Log.Error("Failed to list installed applications: could not open registry key");
                 }
-            }
-            #endregion
-            #region Steam
-            if (!gameFound)
-            {
-                Log.Debug("Looking for Steam Launcher...");
-                RegistryKey? steamKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Steam");
-                if (steamKey is not null)
+                #endregion
+                #region Epic Games Launcher
+                if (!gameFound)
                 {
-                    Log.Debug("Steam Launcher found");
-                    SteamAppsManager manager = new(Path.GetDirectoryName((string)steamKey.GetValue("UninstallString")!));
-                    SteamApp sins2App = manager.SteamApps.FindAppByName("Sins of a Solar Empire 2");
-                    if (sins2App is not null)
+                    Log.Debug("Looking for Epic Games Launcher...");
+                    uninstallKey = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall");
+                    if (uninstallKey is not null)
                     {
-                        gameFound = true;
-                        Log.Debug("Game installation found on Steam Launcher");
-                        gamePath = sins2App.InstallDir;
-                        Log.Debug($"Game path: {gamePath}");
+                        List<string> subkeysOpenFailure = [];
+                        foreach (string subkey in uninstallKey.GetSubKeyNames())
+                        {
+                            applicationKey = uninstallKey.OpenSubKey(subkey);
+                            if (applicationKey is not null)
+                            {
+                                string? displayName = (string?)applicationKey.GetValue("DisplayName");
+                                applicationKey.Dispose();
+                                if (!string.IsNullOrWhiteSpace(displayName) && displayName is "Epic Games Launcher")
+                                {
+                                    Log.Debug("Launcher found");
+                                    Log.Debug("Reading installations file...");
+                                    string installationsFilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"com.epicgames.eglv2\installations.jsonl");
+                                    if (File.Exists(installationsFilePath))
+                                    {
+                                        try
+                                        {
+                                            using StreamReader reader = new(installationsFilePath, Encoding.UTF8);
+                                            using JsonDocument metadata = JsonDocument.Parse(reader.ReadLine()!);
+                                            JsonDocument entry;
+                                            for (byte i = 0; i < metadata.RootElement.GetProperty("entries").GetByte(); i++)
+                                            {
+                                                entry = JsonDocument.Parse(reader.ReadLine()!);
+                                                if (entry.RootElement.GetProperty("complete").GetBoolean() &&
+                                                    entry.RootElement.GetProperty("launchExecutable").GetString() is "sins2.exe")
+                                                {
+                                                    gameFound = true;
+                                                    Log.Information("Game installation found on Epic Games Launcher");
+                                                    gamePath = entry.RootElement.GetProperty("dir").GetString();
+                                                    Log.Debug($"Game path: {gamePath}");
+                                                    _appSettings.GameInstallPath = gamePath;
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                        catch (Exception ex)
+                                        {
+                                            Log.Error($"Failed to read installations file: {ex.Message}");
+                                            if (!string.IsNullOrWhiteSpace(ex.StackTrace))
+                                            {
+                                                Log.Error(ex.StackTrace);
+                                            }
+                                        }
+                                    }
+                                    else
+                                    {
+                                        Log.Error("Unable to find game: installations file missing");
+                                    }
+                                    break;
+                                }
+                            }
+                            else
+                            {
+                                subkeysOpenFailure.Add(subkey);
+                            }
+                        }
+                        uninstallKey.Dispose();
+                    }
+                    else
+                    {
+                        Log.Error("Failed to list installed applications: could not open registry key");
                     }
                 }
-                else
+                #endregion
+                #region Steam
+                if (!gameFound)
                 {
-                    Log.Warning("Steam Launcher not found");
+                    Log.Debug("Looking for Steam Launcher...");
+                    RegistryKey? steamKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Steam");
+                    if (steamKey is not null)
+                    {
+                        Log.Debug("Steam Launcher found");
+                        SteamAppsManager manager = new(Path.GetDirectoryName((string)steamKey.GetValue("UninstallString")!));
+                        SteamApp sins2App = manager.SteamApps.FindAppByName("Sins of a Solar Empire 2");
+                        if (sins2App is not null)
+                        {
+                            gameFound = true;
+                            Log.Debug("Game installation found on Steam Launcher");
+                            gamePath = sins2App.InstallDir;
+                            Log.Debug($"Game path: {gamePath}");
+                            _appSettings.GameInstallPath = gamePath;
+                        }
+                    }
+                    else
+                    {
+                        Log.Warning("Steam Launcher not found");
+                    }
                 }
+                #endregion
+                SaveSettings();
             }
-            #endregion
+            else
+            {
+                DirectoryInfo gameDirectory = new(_appSettings.GameInstallPath);
+                return gameDirectory.EnumerateFiles().SingleOrDefault(file => file.Name is "sins2.exe") is not null;
+            }
             return gameFound;
         }
         #region Read configuration methods
@@ -951,6 +965,25 @@ namespace SinsIIModListManager.ViewModels
             else
             {
                 _ = MessageBox.Show(Resources.Resources.GameRunningWarningMessageBoxText, Resources.Resources.GameRunningWarningMessageBoxTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        /// <summary>
+        /// Adds a mod.
+        /// </summary>
+        /// <remarks>Handler for double click event on the available mods list.</remarks>
+        [RelayCommand]
+        private void AddModGeneric()
+        {
+            GetActiveTabMessage message = new();
+            int selectedTabIndex = (int)Messenger.Send(message);
+            if (selectedTabIndex is 0)
+            {
+                AddMod("add");
+            }
+            else
+            {
+                AddMod("presetAdd");
             }
         }
 
@@ -2358,6 +2391,19 @@ namespace SinsIIModListManager.ViewModels
             OpenWindowResult result = Messenger.Send(openWindowMessage);
             if (result.Result is true)
             {
+                SaveSettings(vm);
+            }
+        }
+
+        /// <summary>
+        /// Save settings to file.
+        /// </summary>
+        /// <param name="vm">Instance of <see cref="SettingsViewmodel"/> that contains the new settings.</param>
+        /// <remarks><paramref name="vm"/> is <see langword="null"/> if the method is run outside of the settings window.</remarks>
+        private void SaveSettings(SettingsViewmodel? vm = null)
+        {
+            if (vm is not null)
+            {
                 _appSettings!.ModIoSettings = vm.ModIoSettings;
                 _appSettings!.ActiveModsSaveSettings = vm.ActiveModsSaveSettings;
                 _appSettings!.PresetModsSaveSettings = vm.PresetModsSaveSettings;
@@ -2403,11 +2449,11 @@ namespace SinsIIModListManager.ViewModels
                     }
                     Log.Information("Timer ready");
                 }
-                using FileStream settingsFile = new(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings.json"), FileMode.Create, FileAccess.Write, FileShare.None);
-                Log.Debug("Settings file opened");
-                JsonSerializer.Serialize(settingsFile, _appSettings, jsonOptions);
-                Log.Debug("Settings file updated");
             }
+            using FileStream settingsFile = new(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "settings.json"), FileMode.Create, FileAccess.Write, FileShare.None);
+            Log.Debug("Settings file opened");
+            JsonSerializer.Serialize(settingsFile, _appSettings, jsonOptions);
+            Log.Debug("Settings file updated");
         }
         #region Playlist load\creation\conversion
         /// <summary>

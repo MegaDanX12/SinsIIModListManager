@@ -52,6 +52,8 @@ namespace SinsIIModListManager
                 Log.Debug($"Registered {nameof(MainWindow)} as recipient of message {nameof(ShowPresetsMessage)} on the messenger {nameof(viewmodel.Messenger)} in class {nameof(MainViewmodel)}");
                 viewmodel.Messenger.Register<MainWindow, ShowActiveModsMessage>(this, (_, _) => ShowActiveMods());
                 Log.Debug($"Registered {nameof(MainWindow)} as recipient of message {nameof(ShowActiveModsMessage)} on the messenger {nameof(viewmodel.Messenger)} in class {nameof(MainViewmodel)}");
+                viewmodel.Messenger.Register<MainWindow, GetActiveTabMessage>(this, (_, message) => message.Reply(ModsTabControl.SelectedIndex));
+                Log.Debug($"Registered {nameof(MainWindow)} as recipient of message {nameof(GetActiveTabMessage)} on the messenger {nameof(viewmodel.Messenger)} in class {nameof(MainViewmodel)}");
                 Log.Debug("Messages registered");
                 if (viewmodel.IsGameRunning)
                 {

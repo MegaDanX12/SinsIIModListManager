@@ -18,6 +18,11 @@
         }
 
         /// <summary>
+        /// Game installation path;
+        /// </summary>
+        public string? GameInstallPath { get; set; }
+
+        /// <summary>
         /// Mod.io API settings.
         /// </summary>
         public ModIoSettings ModIoSettings { get; set; } = new();
